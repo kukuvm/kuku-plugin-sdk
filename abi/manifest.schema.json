@@ -18,10 +18,8 @@
     "description",
     "category",
     "license",
-    "activation_events",
     "permissions",
     "slots",
-    "search_keywords",
     "settings_schema",
     "guide",
     "changelog"
@@ -227,7 +225,16 @@
       "uniqueItems": true,
       "items": {
         "type": "string",
-        "pattern": "^(storage\\.local|ui\\.(settings|toolbar|workspace|notifications|ime|hud\\.layout)|device\\.list:read|session\\.(lifecycle:read|frame:snapshot|input:inject)|gesture\\.bind|stage\\.(cursor|viewport)|input\\.(policy:(read|write)|speech)|theme\\.write|network\\.policy:(read|write)|media\\.qos:write|krp\\.(ext:send|stream:binary)|clipboard:readwrite|net\\.https:[a-zA-Z0-9.-]+|fs\\.scoped:[a-zA-Z0-9._/-]+)$"
+        "pattern": "^(storage\\.local|ui\\.(settings|toolbar|workspace|notifications|ime|hud\\.layout)|device\\.list:read|session\\.(lifecycle:read|frame:snapshot|input:inject)|gesture\\.bind|stage\\.(cursor|viewport)|input\\.(policy:(read|write)|speech)|theme\\.write|network\\.policy:(read|write)|media\\.qos:write|krp\\.(ext:send|stream:binary)|clipboard:readwrite|net\\.https:(\\*\\.)?[a-z0-9-]+(\\.[a-z0-9-]+)+|fs\\.scoped:[a-zA-Z0-9._/-]+)$"
+      }
+    },
+    "declared_domains": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 253,
+        "pattern": "^(\\*\\.)?[a-z0-9-]+(\\.[a-z0-9-]+)+$"
       }
     },
     "slots": {

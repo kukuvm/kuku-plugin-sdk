@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "locale": "zh-CN",
+  "display_name": "Tier 3 Sidecar 进程示例",
+  "description": "基于 kuku-plugin-sdk 定长 JSON-RPC 2.0 serve_stdio 的官方 Tier 3 原生 Sidecar 参考示例。",
+  "guide": {
+    "summary": "演示带心跳看门狗与优雅退出的进程隔离 Tier 3 Sidecar（仅限官方或特批插件）。",
+    "sections": [
+      {
+        "id": "protocol",
+        "title": "帧协议",
+        "body": "每条消息采用 4 字节大端长度头 + UTF-8 JSON-RPC 2.0 载荷（上限 4 MiB）。"
+      }
+    ]
+  },
+  "changelog": {
+    "1.0.0": [
+      { "type": "feat", "text": "新增 Tier 3 Rust SidecarRunner / serve_stdio 参考示例。" }
+    ]
+  },
+  "messages": {
+    "title": "Sidecar 进程示例"
+  }
+}

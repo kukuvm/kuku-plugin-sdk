@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "display_name": "Tier 1 Declarative Presets",
+  "description": "Zero-code declarative plugin combining settings_schema, theme.pack, and pure JSON presets (runs on Tauri, mobile, web, and Lite).",
+  "guide": {
+    "summary": "Demonstrates a zero-JS Tier 1 plugin rendered natively by KuKu Remote hosts and kuku-remote-lite.",
+    "sections": [
+      {
+        "id": "overview",
+        "title": "Why Tier 1?",
+        "body": "Declarative plugins require zero script runtime, pass App Store review effortlessly, and support Lite (cpui) out of the box."
+      },
+      {
+        "id": "presets",
+        "title": "Data Presets",
+        "body": "Preset definitions live in data/presets.json and are referenced by settings_schema without executable code."
+      }
+    ]
+  },
+  "changelog": {
+    "1.0.0": [
+      { "type": "feat", "text": "Initial Tier 1 declarative preset and theme pack reference example." }
+    ]
+  },
+  "messages": {
+    "presetLabel": "Active Preset"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "id": "dev.kuku.tier2b-wasm-digest",
+  "version": "1.0.0",
+  "publisher": "kuku-sdk-example",
+  "trust_tier": "verified",
+  "runtime_tier": 2,
+  "topology": "controller_only",
+  "min_app_semver": "0.1.9",
+  "host_plugin_api": 1,
+  "supported_platforms": ["windows", "macos", "linux", "web"],
+  "display_name": {
+    "en": "Tier 2B WASM Digest",
+    "zh-CN": "Tier 2B WASM 摘要器"
+  },
+  "description": {
+    "en": "Reference Tier 2B plugin pairing a Rust no_std + alloc WASM guest (kuku_wasm_export!) with a sandboxed UI panel.",
+    "zh-CN": "参考 Tier 2B 插件，结合 Rust no_std + alloc WASM 模块（kuku_wasm_export!）与沙箱 UI 面板。"
+  },
+  "i18n": {
+    "default_locale": "en",
+    "locales_dir": "locales",
+    "supported_locales": ["en", "zh-CN"]
+  },
+  "guide": {
+    "summary": {
+      "en": "Demonstrates compiling a zero-dependency Rust WASM guest using kuku_wasm_export! and calling it inside a sandboxed UI.",
+      "zh-CN": "演示如何使用 kuku_wasm_export! 编译零依赖 Rust WASM 插件模块并在沙箱 UI 中调用。"
+    },
+    "sections": [
+      {
+        "id": "build-wasm",
+        "title": { "en": "Build the WASM Guest", "zh-CN": "构建 WASM 模块" },
+        "body": {
+          "en": "Run: cargo build --manifest-path wasm/Cargo.toml --target wasm32-unknown-unknown --release",
+          "zh-CN": "运行：cargo build --manifest-path wasm/Cargo.toml --target wasm32-unknown-unknown --release"
+        }
+      }
+    ]
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-25",
+      "changes": [
+        {
+          "type": "feat",
+          "text": {
+            "en": "Initial Tier 2B Rust no_std WASM digest guest example.",
+            "zh-CN": "新增 Tier 2B Rust no_std WASM 摘要器示例。"
+          }
+        }
+      ]
+    }
+  ],
+  "category": "security",
+  "license": "Apache-2.0",
+  "activation_events": ["onSlot:settings.section"],
+  "permissions": ["storage.local", "ui.settings"],
+  "declared_domains": [],
+  "slots": [
+    {
+      "id": "settings.section",
+      "mode": "entry",
+      "entry": "ui/index.html",
+      "ui": {
+        "label": { "en": "WASM Digest", "zh-CN": "WASM 摘要" },
+        "icon": "cpu",
+        "action": "open_modal"
+      }
+    }
+  ],
+  "search_keywords": ["wasm", "digest", "rust", "no_std", "tier2b"],
+  "settings_schema": []
+}

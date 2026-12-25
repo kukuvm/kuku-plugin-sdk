@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "locale": "zh-CN",
+  "display_name": "Tier 2A ABI v1.6 工作台",
+  "description": "参考沙箱 UI 插件，使用 ABI v1.6.0 设备库存、结构化 JSON 存储、动态设计令牌与零 innerHTML DOM 构建。",
+  "guide": {
+    "summary": "展示如何构建符合严格 CSP 的 ABI v1.6.0 工作台插件，包含持久化偏好与单元测试。",
+    "sections": [
+      {
+        "id": "quick-start",
+        "title": "快速开始",
+        "body": "1. 运行 `kuku-plugin dev examples/tier2a-abi-v1-6-workspace` 预览。\n2. 运行 `node --test examples/tier2a-abi-v1-6-workspace/tests/workspace.test.mjs`。"
+      }
+    ]
+  },
+  "changelog": {
+    "1.0.0": [
+      { "type": "feat", "text": "新增 Tier 2A ABI v1.6.0 工作台插件示例与 MockPluginHost 单元测试。" }
+    ]
+  },
+  "messages": {
+    "heading": "设备备忘工作台",
+    "refresh": "刷新",
+    "save": "保存",
+    "empty": "暂无已连接主机。",
+    "placeholder": "为该主机添加备忘..."
+  }
+}

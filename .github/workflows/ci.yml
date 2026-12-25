@@ -19,13 +19,28 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
-      - name: Run TypeScript SDK unit tests
-        run: node --experimental-strip-types --test ts-sdk/src/*.test.ts
-      - name: Verify CLI lint and i18n-check on reference showcase plugin
+          targets: wasm32-unknown-unknown
+      - name: Install TypeScript for strict typecheck
+        run: npm install --no-save typescript
+      - name: Typecheck TypeScript SDK (strict)
+        run: npx tsc --noEmit -p tsconfig.json
+      - name: Build TypeScript SDK (ESM, d.ts, browser ESM, UMD)
+        run: npm run build
+      - name: Run TypeScript SDK and CLI unit tests
+        run: npm test
+      - name: Lint and i18n-check all reference examples
         run: |
-          node cli/kuku-plugin.mjs lint examples/abi-v1-2-showcase
-          node cli/kuku-plugin.mjs i18n-check examples/abi-v1-2-showcase
-      - name: Run Rust SDK Clippy (-D warnings) and unit tests
+          for d in examples/*; do
+            if [ -f "$d/manifest.json" ]; then
+              node cli/kuku-plugin.mjs lint "$d"
+              node cli/kuku-plugin.mjs i18n-check "$d"
+            fi
+          done
+      - name: Run Rust SDK Clippy (-D warnings), tests, and no_std check
         run: |
           cargo clippy --manifest-path rust-sdk/Cargo.toml --all-targets -- -D warnings
           cargo test --manifest-path rust-sdk/Cargo.toml --locked
+          cargo check --manifest-path rust-sdk/Cargo.toml --no-default-features
+      - name: Verify Tier-3 sidecar example tests
+        run: |
+          cargo test --manifest-path examples/tier3-sidecar-agent/Cargo.toml

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "display_name": "Tier 3 Sidecar Agent Demo",
+  "description": "Reference official Tier 3 native sidecar plugin built on kuku-plugin-sdk length-prefixed JSON-RPC 2.0 serve_stdio.",
+  "guide": {
+    "summary": "Illustrates safe process-isolated Tier 3 sidecars with heartbeat watchdogs and graceful shutdown (official/approved only).",
+    "sections": [
+      {
+        "id": "protocol",
+        "title": "Framing Protocol",
+        "body": "Every message is a 4-byte big-endian length prefix followed by UTF-8 JSON-RPC 2.0 payload (max 4 MiB)."
+      }
+    ]
+  },
+  "changelog": {
+    "1.0.0": [
+      { "type": "feat", "text": "Initial Tier 3 Rust SidecarRunner / serve_stdio reference example." }
+    ]
+  },
+  "messages": {
+    "title": "Sidecar Agent Demo"
+  }
+}

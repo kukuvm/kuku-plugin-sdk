@@ -277,10 +277,11 @@ export interface KukuPluginManifest {
   license: string;
   repository_url?: string;
   support_url?: string;
-  activation_events: string[];
+  activation_events?: string[];
   permissions: PluginCapabilityScope[];
+  declared_domains?: string[];
   slots: PluginSlotDeclaration[];
-  search_keywords: string[];
+  search_keywords?: string[];
   settings_schema: PluginSettingField[];
 }
 
@@ -311,6 +312,105 @@ export interface PluginDeviceHostSummary {
   online: boolean;
   targets: PluginDeviceTargetSummary[];
 }
+
+export interface PluginInventoryTargetSummary {
+  id: string;
+  name: string;
+  status: string;
+  resolution: [number, number];
+  refresh_rate: number;
+  battery_pct: number | null;
+  node_kind: string;
+  capabilities: {
+    remote_control: boolean;
+    terminal: boolean;
+    file_transfer: boolean;
+    vm_lifecycle: boolean;
+    amoled_blackout: boolean;
+  };
+}
+
+export interface PluginInventoryHostSummary {
+  host_id: string;
+  host_name: string;
+  host_platform: string;
+  connected: boolean;
+  online: boolean;
+  transport_kind: string;
+  rtt_ms: number;
+  is_lan: boolean;
+  targets: PluginInventoryTargetSummary[];
+}
+
+export interface PluginInventoryCloudNodeSummary {
+  device_id: string;
+  display_name: string;
+  os_platform: string;
+  node_kind: string;
+  online: boolean;
+  is_self: boolean;
+  requires_pin: boolean;
+  battery_pct: number | null;
+  last_seen_ms: number;
+  targets: PluginDeviceTargetSummary[];
+}
+
+export interface PluginInventoryDiscoveredPeer {
+  device_id: string;
+  host_name: string;
+  platform: string;
+  addr: string;
+  requires_pin: boolean;
+}
+
+export interface PluginInventoryBookmark {
+  id: string;
+  host_id: string;
+  name: string;
+  addr: string;
+  platform: string;
+  requires_pin: boolean;
+}
+
+export interface PluginDeviceInventory {
+  hosts: PluginInventoryHostSummary[];
+  cloudNodes: PluginInventoryCloudNodeSummary[];
+  discovered: PluginInventoryDiscoveredPeer[];
+  bookmarks: PluginInventoryBookmark[];
+  connectingHostIds: string[];
+  thumbnails: Record<string, string>;
+  windowFullscreen: boolean;
+  capabilities: {
+    canOpenTerminal: boolean;
+    canOpenTransfer: boolean;
+    canToggleFullscreen: boolean;
+  };
+}
+
+export interface PluginCaptureThumbnailRequest {
+  hostId: string;
+  targetId: string;
+  maxWidth?: number;
+  knownDhash?: string | null;
+}
+
+export interface PluginCaptureThumbnailResult {
+  dataUrl: string | null;
+  dhashHex: string | null;
+  unchanged: boolean;
+  capturedAtMs: number;
+}
+
+export interface PluginDeviceConnectRequest {
+  hostId: string;
+  targetId?: string;
+  label?: string;
+  platform?: string;
+  savedAddr?: string | null;
+}
+
+export type PluginSessionOpenMode = "control" | "view_only" | "terminal" | "transfer";
+export type PluginTargetControlAction = "start" | "stop" | "blackout_on" | "blackout_off";
 
 export interface PluginRemoteFileEntry {
   name: string;
@@ -570,29 +670,74 @@ export interface PluginNetFetchResponse {
   bodyText: string;
 }
 
-export type PluginEventName =
-  | "theme.changed"
-  | "theme.tokensChanged"
-  | "locale.changed"
-  | "devices.changed"
-  | "device.online"
-  | "device.offline"
-  | "session.connected"
-  | "session.disconnected"
-  | "stage.pointer"
-  | "stage.viewportChanged"
-  | "stage.cursorShapeChanged"
-  | "ime.visibilityChanged"
-  | "speech.result"
-  | "gesture.triggered"
-  | "slot.clicked"
-  | "ext.received"
-  | "stream.data";
+export interface PluginTargetSelector {
+  hostId: string;
+  targetId?: string;
+  isCloud?: boolean;
+}
+
+export interface PluginPortProbeResult {
+  reachable: boolean;
+  latencyMs?: number;
+  error?: string;
+}
+
+export interface PluginVirtualDisplayLaunchOptions {
+  hostId: string;
+  width: number;
+  height: number;
+  refreshRate: 60 | 120;
+  hiDpi: boolean;
+  touchMode: "touch" | "trackpad";
+  hidePhysicalCursor: boolean;
+}
+
+/**
+ * Strongly-typed map of all 21 host-pushed ABI v1.6.0 events.
+ */
+export interface PluginEventPayloadMap {
+  "host.ready": { abiVersion: string };
+  "theme.changed": { theme: string };
+  "theme.tokensChanged": PluginDesignTokens;
+  "locale.changed": { locale: string; dir: "ltr" | "rtl" };
+  "devices.changed": { count: number; activeHostId: string | null; activeTargetId: string | null };
+  "device.online": { hostId: string; targetId?: string | null };
+  "device.offline": { hostId: string; targetId?: string | null };
+  "session.connected": { hostId: string; targetId: string };
+  "session.disconnected": { hostId: string | null; targetId: string | null; reason?: string };
+  "storage.changed": { revision: number };
+  "workspace.changed": { revision: number };
+  "fs.nativeDrop": { kind: "drop"; paths: string[] };
+  "stage.pointer": { kind: string; x: number; y: number; button?: string };
+  "stage.viewportChanged": PluginViewportState;
+  "stage.cursorShapeChanged": { shape: PluginCursorShapeKind; css?: string };
+  "ime.visibilityChanged": PluginImeState;
+  "speech.result": { text: string; isFinal: boolean; locale?: string; error?: string };
+  "gesture.triggered": { id: string; trigger?: PluginGestureTrigger; x?: number; y?: number };
+  "slot.clicked": {
+    slotId: string;
+    active?: boolean;
+    deviceId?: string | null;
+    hostId?: string | null;
+    hostOs?: string | null;
+  };
+  "ext.received": { schema: string; payload: Record<string, unknown> };
+  "stream.data": { streamId: string; dataBase64: string; bytes?: number };
+}
+
+export type PluginEventName = keyof PluginEventPayloadMap;
 
 export interface PluginConfigBridge {
   get<T extends Record<string, unknown> = Record<string, unknown>>(): Promise<T>;
-  set(patch: Record<string, unknown>): Promise<void>;
-  reset(): Promise<void>;
+  set<T extends Record<string, unknown> = Record<string, unknown>>(
+    patch: Record<string, unknown>
+  ): Promise<T>;
+  reset<T extends Record<string, unknown> = Record<string, unknown>>(): Promise<T>;
+}
+
+export interface PluginStorageBridge {
+  getJson<T = unknown>(key: string): Promise<{ key: string; value: T | null }>;
+  setJson(key: string, value: unknown): Promise<{ ok: boolean; key: string }>;
 }
 
 export interface PluginHostBridge {
@@ -600,22 +745,32 @@ export interface PluginHostBridge {
 }
 
 export interface PluginI18nBridge {
-  getBundle(
-    locale?: string
-  ): Promise<PluginLocaleBundle & { activeLocale: string; supportedLocales: string[] }>;
+  getBundle(locale?: string): Promise<
+    PluginLocaleBundle & {
+      activeLocale: string;
+      defaultLocale: string;
+      supportedLocales: string[];
+    }
+  >;
 }
 
 export interface PluginDocsBridge {
   getDocs(locale?: string): Promise<PluginResolvedDocs>;
+  reportError(message: string, detail?: Record<string, unknown>): Promise<{ recorded: boolean }>;
 }
 
 export interface PluginUiBridge {
+  ready(): Promise<{ ok: boolean }>;
+  reportHeight(height: number): Promise<{ ok: boolean }>;
   toast(message: string): Promise<void>;
   openSlot(target: PluginSlotTarget): Promise<void>;
   openFloating(opts?: PluginFloatingOpenOptions): Promise<void>;
   closeFloating(): Promise<void>;
   setFloatingBounds(bounds: PluginFloatingBounds): Promise<void>;
   setSlotState(slotId: PluginSlotId, state: PluginSlotDynamicState): Promise<{ ok: boolean }>;
+  setWindowFullscreen(req: { fullscreen?: boolean; toggle?: boolean }): Promise<{
+    fullscreen: boolean;
+  }>;
   getDesignTokens(): Promise<PluginDesignTokens>;
 }
 
@@ -641,10 +796,23 @@ export interface PluginDevicesBridge {
     activeHostId: string | null;
     activeTargetId: string | null;
   }>;
+  listInventory(): Promise<PluginDeviceInventory>;
   getActive(): Promise<{
     hostId: string | null;
     targetId: string | null;
   }>;
+  captureThumbnail(req: PluginCaptureThumbnailRequest): Promise<PluginCaptureThumbnailResult>;
+  connect(req: PluginDeviceConnectRequest): Promise<{ ok: boolean }>;
+  openSession(req: {
+    hostId: string;
+    targetId: string;
+    mode: PluginSessionOpenMode;
+  }): Promise<{ ok: boolean }>;
+  controlTarget(req: {
+    hostId: string;
+    targetId: string;
+    action: PluginTargetControlAction;
+  }): Promise<{ ok: boolean }>;
 }
 
 export interface PluginSessionBridge {
@@ -713,6 +881,8 @@ export interface PluginFsBridge {
   listRemote(hostId: string, targetId: string, path?: string): Promise<PluginFilesListing>;
   createLocalDir(path: string): Promise<void>;
   createRemoteDir(hostId: string, targetId: string, path: string): Promise<void>;
+  deleteLocal(path: string): Promise<void>;
+  deleteRemote(hostId: string, targetId: string, path: string): Promise<void>;
   pushFile(params: {
     hostId: string;
     targetId: string;
@@ -725,11 +895,105 @@ export interface PluginFsBridge {
     remotePath: string;
     localDir: string;
   }): Promise<{ ok: boolean; detail?: string }>;
+  getWorkspaceState<T = Record<string, unknown>>(): Promise<T>;
+  selectTarget(req: PluginTargetSelector): Promise<{ ok: boolean }>;
+  enqueueTransfers(items: Array<Record<string, unknown>>): Promise<{ ok: boolean }>;
+  clearFinishedTransfers(): Promise<{ ok: boolean }>;
+  pickUploadFiles(req: {
+    hostId: string;
+    targetId: string;
+    remoteDir: string;
+  }): Promise<unknown>;
+  requestAllFilesPermission(): Promise<unknown>;
+  rememberDir(req: {
+    side: "local" | "remote";
+    targetKey?: string;
+    path: string;
+  }): Promise<{ ok: boolean }>;
+}
+
+export interface PluginAppsBridge {
+  getState<T = Record<string, unknown>>(): Promise<T>;
+  selectTarget(req: PluginTargetSelector): Promise<unknown>;
+  refresh(): Promise<unknown>;
+  launch(packageName: string, orientation?: string | null): Promise<unknown>;
+  pinShortcut(packageName: string): Promise<unknown>;
+  downloadWebClip(packageName: string): Promise<unknown>;
+  pickApk(): Promise<unknown>;
+  inspectApk(path: string): Promise<unknown>;
+  installApk(path?: string): Promise<unknown>;
+}
+
+export interface PluginPortMappingBridge {
+  getState<T = Record<string, unknown>>(): Promise<T>;
+  selectDevice(deviceId: string): Promise<{ ok: boolean }>;
+  connectTunnelOnly(deviceId: string): Promise<unknown>;
+  upsertRule(rule: Record<string, unknown>): Promise<unknown>;
+  deleteRule(ruleId: string): Promise<unknown>;
+  toggleRule(ruleId: string, enabled: boolean): Promise<unknown>;
+  probeTarget(req: {
+    deviceId: string;
+    targetHost: string;
+    targetPort: number;
+  }): Promise<PluginPortProbeResult>;
+  pickFreePort(bindIp?: string): Promise<{ port: number }>;
+  closeEphemeral(tunnelId: string): Promise<unknown>;
+  openLocalHttp(req: { port: number; host?: string; https?: boolean }): Promise<{ ok: boolean }>;
+  triggerRemoteUpgrade(hostId: string): Promise<unknown>;
+}
+
+export interface PluginVirtualDisplayBridge {
+  getState<T = Record<string, unknown>>(): Promise<T>;
+  launch(req: PluginVirtualDisplayLaunchOptions): Promise<unknown>;
+  openRemoteToAuth(hostId: string): Promise<unknown>;
+  dismissError(): Promise<{ ok: boolean }>;
+}
+
+export interface PluginPowerControlBridge {
+  getState<T = Record<string, unknown>>(): Promise<T>;
+  wakeDevice(deviceId: string): Promise<unknown>;
+  setHostWol(req: { enabled: boolean; broadcastAddrs?: string[] }): Promise<unknown>;
+  inspectHostWol(): Promise<Record<string, unknown>>;
+  applyHostWolSetup(): Promise<unknown>;
+}
+
+export interface PluginKeymapBridge {
+  getState<T = Record<string, unknown>>(): Promise<T>;
+  activatePreset(presetId: string): Promise<unknown>;
+  disableActive(): Promise<unknown>;
+  importShareCode(code: string): Promise<unknown>;
+  exportShareCode(): Promise<Record<string, unknown>>;
+}
+
+export interface PluginHostControlBridge {
+  getState<T = Record<string, unknown>>(): Promise<T>;
+  setPolicy(patch: Record<string, unknown>): Promise<unknown>;
+  openSurface(target: string, params?: Record<string, unknown>): Promise<unknown>;
+  copyText(text: string): Promise<{ ok: boolean }>;
+}
+
+export interface PluginExtBridge {
+  send(schema: string, payload: Record<string, unknown>): Promise<void>;
+  sendBinary(
+    schema: string,
+    dataBase64: string,
+    compression?: PluginCompressionKind
+  ): Promise<void>;
+  sendBytes(
+    schema: string,
+    bytes: Uint8Array,
+    opts?: { compression?: PluginCompressionKind; transfer?: boolean }
+  ): Promise<void>;
 }
 
 export interface PluginStreamBridge {
   open(tag: string, opts?: { compression?: PluginCompressionKind }): Promise<{ streamId: string }>;
   write(streamId: string, dataBase64: string): Promise<{ ok: boolean; bytes: number }>;
+  writeBytes(
+    streamId: string,
+    bytes: Uint8Array,
+    opts?: { compression?: PluginCompressionKind; transfer?: boolean }
+  ): Promise<{ ok: boolean; bytes: number }>;
   close(streamId: string): Promise<void>;
 }
 
@@ -744,6 +1008,7 @@ export interface PluginSdkBridge {
   readonly i18n: PluginI18nBridge;
   readonly plugin: PluginDocsBridge;
   readonly config: PluginConfigBridge;
+  readonly storage: PluginStorageBridge;
   readonly ui: PluginUiBridge;
   readonly notifications: PluginNotificationsBridge;
   readonly theme: PluginThemeBridge;
@@ -758,15 +1023,27 @@ export interface PluginSdkBridge {
   readonly network: PluginNetworkBridge;
   readonly media: PluginMediaBridge;
   readonly fs: PluginFsBridge;
+  readonly apps: PluginAppsBridge;
+  readonly portMapping: PluginPortMappingBridge;
+  readonly virtualDisplay: PluginVirtualDisplayBridge;
+  readonly powerControl: PluginPowerControlBridge;
+  readonly keymap: PluginKeymapBridge;
+  readonly hostControl: PluginHostControlBridge;
+  readonly ext: PluginExtBridge;
   readonly stream: PluginStreamBridge;
   readonly net: PluginNetBridge;
+  /** Top-level alias for `ext.send`. */
   sendExt(schema: string, payload: Record<string, unknown>): Promise<void>;
+  /** Top-level alias for `ext.sendBinary`. */
   sendBinaryExt(
     schema: string,
     dataBase64: string,
     compression?: PluginCompressionKind
   ): Promise<void>;
-  on(event: PluginEventName, handler: (payload: Record<string, unknown>) => void): () => void;
+  on<E extends PluginEventName>(
+    event: E,
+    handler: (payload: PluginEventPayloadMap[E]) => void
+  ): () => void;
 }
 
 export interface KukuPluginDefinition {
@@ -797,10 +1074,8 @@ export function resolveLocalizedText(
 
   const rawLoc = (locale ?? "").trim().replace(/_/g, "-").toLowerCase();
   if (rawLoc) {
-    // 1 & 2. Exact / case & underscore normalized match
     const direct = map.get(rawLoc);
     if (direct) return direct;
-    // 3. Language-family fallback
     const base = rawLoc.split("-")[0];
     if (base === "zh") {
       if (rawLoc === "zh-hk" || rawLoc === "zh-mo" || rawLoc === "zh-hant") {
@@ -822,14 +1097,7 @@ export function resolveLocalizedText(
       if (k === base || k.startsWith(`${base}-`)) return v;
     }
   }
-  // 4. Root fallbacks
-  return (
-    map.get("en") ??
-    map.get("zh-cn") ??
-    // 5. First non-empty entry
-    map.values().next().value ??
-    fallback
-  );
+  return map.get("en") ?? map.get("zh-cn") ?? map.values().next().value ?? fallback;
 }
 
 export function applyDesignTokensToDocument(
@@ -898,7 +1166,11 @@ export function createPluginI18n(options: {
         if (k === base || k.startsWith(`${base}-`)) return v;
       }
     }
-    return normalized.get(defaultLocale.toLowerCase()) ?? normalized.get("en") ?? normalized.values().next().value;
+    return (
+      normalized.get(defaultLocale.toLowerCase()) ??
+      normalized.get("en") ??
+      normalized.values().next().value
+    );
   };
 
   return {
@@ -927,12 +1199,33 @@ export function defineKukuPlugin(def: KukuPluginDefinition): KukuPluginDefinitio
 }
 
 export {
+  ABI_V1_2_CAPABILITIES,
+  ABI_V1_3_CAPABILITIES,
+  ABI_V1_4_CAPABILITIES,
+  ABI_V1_5_CAPABILITIES,
+  ABI_V1_6_CAPABILITIES,
   createMockPluginHost,
+  createPluginClient,
   createPluginIframeClient,
   type MessageEventSource,
   type MockPluginHost,
   type MockPluginHostOptions,
+  type PluginBootstrapOptions,
   type PluginIframeClient,
+  type PluginIframeClientOptions,
   type PostMessageTarget,
   type RpcMessageEvent,
 } from "./rpc.ts";
+
+export { clearChildren, el, setText, svgEl, svgIcon, type ElementProps, type SvgIconShape } from "./dom.ts";
+
+export {
+  base64ToBytes,
+  base64ToUtf8,
+  bytesToBase64,
+  compressBytes,
+  decompressBytes,
+  loadPluginWasmModule,
+  utf8ToBase64,
+  type BinaryCompressionFormat,
+} from "./binary.ts";

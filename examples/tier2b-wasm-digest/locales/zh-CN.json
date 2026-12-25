@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "locale": "zh-CN",
+  "display_name": "Tier 2B WASM 摘要器",
+  "description": "参考 Tier 2B 插件，结合 Rust no_std + alloc WASM 模块（kuku_wasm_export!）与沙箱 UI 面板。",
+  "guide": {
+    "summary": "演示如何使用 kuku_wasm_export! 编译零依赖 Rust WASM 插件模块并在沙箱 UI 中调用。",
+    "sections": [
+      {
+        "id": "build-wasm",
+        "title": "构建 WASM 模块",
+        "body": "运行：cargo build --manifest-path wasm/Cargo.toml --target wasm32-unknown-unknown --release"
+      }
+    ]
+  },
+  "changelog": {
+    "1.0.0": [
+      { "type": "feat", "text": "新增 Tier 2B Rust no_std WASM 摘要器示例。" }
+    ]
+  },
+  "messages": {
+    "compute": "计算 FNV-1a"
+  }
+}

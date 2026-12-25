@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "display_name": "Tier 2A ABI v1.6 Workspace",
+  "description": "Reference sandboxed UI plugin using ABI v1.6.0 device inventory, structured JSON storage, dynamic tokens, and zero-innerHTML DOM helpers.",
+  "guide": {
+    "summary": "Shows how to build a CSP-compliant ABI v1.6.0 workspace plugin with persistent preferences and unit tests.",
+    "sections": [
+      {
+        "id": "quick-start",
+        "title": "Quick Start",
+        "body": "1. Preview locally with `kuku-plugin dev examples/tier2a-abi-v1-6-workspace`.\n2. Run `node --test examples/tier2a-abi-v1-6-workspace/tests/workspace.test.mjs`."
+      }
+    ]
+  },
+  "changelog": {
+    "1.0.0": [
+      { "type": "feat", "text": "Initial Tier 2A ABI v1.6.0 workspace plugin example with MockPluginHost tests." }
+    ]
+  },
+  "messages": {
+    "heading": "Device Notes Workspace",
+    "refresh": "Refresh",
+    "save": "Save",
+    "empty": "No connected hosts yet.",
+    "placeholder": "Add a note for this host..."
+  }
+}

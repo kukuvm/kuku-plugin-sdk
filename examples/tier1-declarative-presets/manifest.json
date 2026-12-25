@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "id": "dev.kuku.tier1-presets",
+  "version": "1.0.0",
+  "publisher": "kuku-sdk-example",
+  "trust_tier": "verified",
+  "runtime_tier": 1,
+  "topology": "controller_only",
+  "min_app_semver": "0.1.9",
+  "host_plugin_api": 1,
+  "supported_platforms": [
+    "windows",
+    "macos",
+    "linux",
+    "android_full",
+    "android_controller",
+    "ios",
+    "web",
+    "lite",
+    "store_bundled"
+  ],
+  "display_name": {
+    "en": "Tier 1 Declarative Presets",
+    "zh-CN": "Tier 1 声明式预设包"
+  },
+  "description": {
+    "en": "Zero-code declarative plugin combining settings_schema, theme.pack, and pure JSON presets (runs on Tauri, mobile, web, and Lite).",
+    "zh-CN": "零代码声明式插件示例，组合 settings_schema、theme.pack 与纯 JSON 预设数据（全端与 Lite 通用）。"
+  },
+  "i18n": {
+    "default_locale": "en",
+    "locales_dir": "locales",
+    "supported_locales": ["en", "zh-CN"]
+  },
+  "guide": {
+    "summary": {
+      "en": "Demonstrates a zero-JS Tier 1 plugin rendered natively by KuKu Remote hosts and kuku-remote-lite.",
+      "zh-CN": "演示无需任何 JS/WebView 的 Tier 1 声明式插件，由宿主原生与 kuku-remote-lite 直接渲染。"
+    },
+    "sections": [
+      {
+        "id": "overview",
+        "title": { "en": "Why Tier 1?", "zh-CN": "为何选择 Tier 1？" },
+        "body": {
+          "en": "Declarative plugins require zero script runtime, pass App Store review effortlessly, and support Lite (cpui) out of the box.",
+          "zh-CN": "声明式插件无需脚本运行时，天然符合商店审核要求，并直接支持 Lite 纯 CPU 界面。"
+        }
+      },
+      {
+        "id": "presets",
+        "title": { "en": "Data Presets", "zh-CN": "数据预设" },
+        "body": {
+          "en": "Preset definitions live in data/presets.json and are referenced by settings_schema without executable code.",
+          "zh-CN": "预设定义位于 data/presets.json，通过 settings_schema 驱动，不含任何可执行代码。"
+        }
+      }
+    ]
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-25",
+      "changes": [
+        {
+          "type": "feat",
+          "text": {
+            "en": "Initial Tier 1 declarative preset and theme pack reference example.",
+            "zh-CN": "新增 Tier 1 声明式预设与主题包参考示例。"
+          }
+        }
+      ]
+    }
+  ],
+  "category": "display",
+  "license": "Apache-2.0",
+  "activation_events": ["onSlot:settings.section", "onSlot:theme.pack"],
+  "permissions": ["storage.local", "ui.settings", "theme.write"],
+  "declared_domains": [],
+  "slots": [
+    {
+      "id": "settings.section",
+      "mode": "schema_auto",
+      "ui": {
+        "label": { "en": "Display Presets", "zh-CN": "显示预设" },
+        "icon": "palette",
+        "action": "open_modal"
+      }
+    },
+    { "id": "theme.pack", "mode": "schema_auto" }
+  ],
+  "search_keywords": ["preset", "theme", "declarative", "tier1", "lite"],
+  "settings_schema": [
+    {
+      "key": "active_preset",
+      "type": "select",
+      "scope": "controller",
+      "default": "studio_dark",
+      "options": [
+        { "value": "studio_dark", "label": { "en": "Studio Dark", "zh-CN": "工作室暗色" } },
+        { "value": "paper_light", "label": { "en": "Paper Light", "zh-CN": "纸感浅色" } },
+        { "value": "low_bandwidth", "label": { "en": "Low Bandwidth", "zh-CN": "弱网省流" } }
+      ],
+      "label": { "en": "Active Preset", "zh-CN": "当前预设" },
+      "description": { "en": "Select a declarative preset profile.", "zh-CN": "选择一个声明式预设档位。" }
+    },
+    {
+      "key": "auto_apply_on_connect",
+      "type": "boolean",
+      "scope": "shared",
+      "default": true,
+      "label": { "en": "Auto Apply on Connect", "zh-CN": "连接时自动应用" }
+    },
+    {
+      "key": "target_fps_hint",
+      "type": "number",
+      "scope": "controller",
+      "default": 60,
+      "min": 15,
+      "max": 144,
+      "step": 15,
+      "label": { "en": "Target FPS Hint", "zh-CN": "目标帧率建议" }
+    }
+  ]
+}

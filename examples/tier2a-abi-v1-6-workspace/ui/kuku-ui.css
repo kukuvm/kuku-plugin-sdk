@@ -1,0 +1,30 @@
+/* Minimal self-contained copy of @kuku-remote/plugin-sdk/ui.css tokens (Apache-2.0) */
+:root {
+  --kuku-bg: #f8fafc;
+  --kuku-surface: #ffffff;
+  --kuku-fg: #0f172a;
+  --kuku-muted: #64748b;
+  --kuku-border: #e2e8f0;
+  --kuku-primary: #2563eb;
+  --kuku-primary-fg: #ffffff;
+  --kuku-danger: #dc2626;
+  --kuku-radius: 8px;
+  --kuku-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+:root[data-kuku-theme="dark"] {
+  --kuku-bg: #0f172a;
+  --kuku-surface: #1e293b;
+  --kuku-fg: #f8fafc;
+  --kuku-muted: #94a3b8;
+  --kuku-border: #334155;
+  --kuku-primary: #3b82f6;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 12px; font: 13px/1.45 var(--kuku-font); color: var(--kuku-fg); background: var(--kuku-bg); }
+.kuku-card { background: var(--kuku-surface); border: 1px solid var(--kuku-border); border-radius: var(--kuku-radius); padding: 10px 12px; margin-bottom: 8px; }
+.kuku-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.kuku-muted { color: var(--kuku-muted); font-size: 12px; }
+.kuku-btn { padding: 6px 10px; font: inherit; font-size: 12px; color: var(--kuku-fg); background: var(--kuku-surface); border: 1px solid var(--kuku-border); border-radius: var(--kuku-radius); cursor: pointer; }
+.kuku-btn-primary { color: var(--kuku-primary-fg); background: var(--kuku-primary); border-color: var(--kuku-primary); }
+.kuku-input { flex: 1; min-width: 140px; padding: 6px 8px; font: inherit; font-size: 12px; color: var(--kuku-fg); background: var(--kuku-surface); border: 1px solid var(--kuku-border); border-radius: var(--kuku-radius); }
+.kuku-badge { padding: 1px 6px; font-size: 11px; font-weight: 600; border-radius: 999px; color: var(--kuku-primary); border: 1px solid var(--kuku-border); }

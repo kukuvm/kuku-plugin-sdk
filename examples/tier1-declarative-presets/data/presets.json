@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "presets": [
+    {
+      "id": "studio_dark",
+      "mode": "dark",
+      "tokens": {
+        "--background": "#0b1120",
+        "--foreground": "#e2e8f0",
+        "--primary": "#38bdf8",
+        "--primary-foreground": "#082f49",
+        "--border": "#1e293b",
+        "--radius": "10px"
+      }
+    },
+    {
+      "id": "paper_light",
+      "mode": "light",
+      "tokens": {
+        "--background": "#fafaf9",
+        "--foreground": "#1c1917",
+        "--primary": "#0f766e",
+        "--primary-foreground": "#ffffff",
+        "--border": "#d6d3d1",
+        "--radius": "8px"
+      }
+    },
+    {
+      "id": "low_bandwidth",
+      "mode": "auto",
+      "qos": {
+        "profile": "data_saver",
+        "target_fps": 30,
+        "max_bitrate_kbps": 3000
+      }
+    }
+  ]
+}

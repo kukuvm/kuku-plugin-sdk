@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "display_name": "Tier 2B WASM Digest",
+  "description": "Reference Tier 2B plugin pairing a Rust no_std + alloc WASM guest (kuku_wasm_export!) with a sandboxed UI panel.",
+  "guide": {
+    "summary": "Demonstrates compiling a zero-dependency Rust WASM guest using kuku_wasm_export! and calling it inside a sandboxed UI.",
+    "sections": [
+      {
+        "id": "build-wasm",
+        "title": "Build the WASM Guest",
+        "body": "Run: cargo build --manifest-path wasm/Cargo.toml --target wasm32-unknown-unknown --release"
+      }
+    ]
+  },
+  "changelog": {
+    "1.0.0": [
+      { "type": "feat", "text": "Initial Tier 2B Rust no_std WASM digest guest example." }
+    ]
+  },
+  "messages": {
+    "compute": "Compute FNV-1a"
+  }
+}

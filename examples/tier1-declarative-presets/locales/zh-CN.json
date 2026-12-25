@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "locale": "zh-CN",
+  "display_name": "Tier 1 声明式预设包",
+  "description": "零代码声明式插件示例，组合 settings_schema、theme.pack 与纯 JSON 预设数据（全端与 Lite 通用）。",
+  "guide": {
+    "summary": "演示无需任何 JS/WebView 的 Tier 1 声明式插件，由宿主原生与 kuku-remote-lite 直接渲染。",
+    "sections": [
+      {
+        "id": "overview",
+        "title": "为何选择 Tier 1？",
+        "body": "声明式插件无需脚本运行时，天然符合商店审核要求，并直接支持 Lite 纯 CPU 界面。"
+      },
+      {
+        "id": "presets",
+        "title": "数据预设",
+        "body": "预设定义位于 data/presets.json，通过 settings_schema 驱动，不含任何可执行代码。"
+      }
+    ]
+  },
+  "changelog": {
+    "1.0.0": [
+      { "type": "feat", "text": "新增 Tier 1 声明式预设与主题包参考示例。" }
+    ]
+  },
+  "messages": {
+    "presetLabel": "当前预设"
+  }
+}

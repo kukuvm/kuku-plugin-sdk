@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "id": "kuku.tier3-agent-demo",
+  "version": "1.0.0",
+  "publisher": "kuku-official",
+  "trust_tier": "official",
+  "runtime_tier": 3,
+  "topology": "dual_peer",
+  "min_app_semver": "0.1.9",
+  "host_plugin_api": 1,
+  "supported_platforms": ["windows", "macos", "linux"],
+  "display_name": {
+    "en": "Tier 3 Sidecar Agent Demo",
+    "zh-CN": "Tier 3 Sidecar 进程示例"
+  },
+  "description": {
+    "en": "Reference official Tier 3 native sidecar plugin built on kuku-plugin-sdk length-prefixed JSON-RPC 2.0 serve_stdio.",
+    "zh-CN": "基于 kuku-plugin-sdk 定长 JSON-RPC 2.0 serve_stdio 的官方 Tier 3 原生 Sidecar 参考示例。"
+  },
+  "i18n": {
+    "default_locale": "en",
+    "locales_dir": "locales",
+    "supported_locales": ["en", "zh-CN"]
+  },
+  "guide": {
+    "summary": {
+      "en": "Illustrates safe process-isolated Tier 3 sidecars with heartbeat watchdogs and graceful shutdown (official/approved only).",
+      "zh-CN": "演示带心跳看门狗与优雅退出的进程隔离 Tier 3 Sidecar（仅限官方或特批插件）。"
+    },
+    "sections": [
+      {
+        "id": "protocol",
+        "title": { "en": "Framing Protocol", "zh-CN": "帧协议" },
+        "body": {
+          "en": "Every message is a 4-byte big-endian length prefix followed by UTF-8 JSON-RPC 2.0 payload (max 4 MiB).",
+          "zh-CN": "每条消息采用 4 字节大端长度头 + UTF-8 JSON-RPC 2.0 载荷（上限 4 MiB）。"
+        }
+      }
+    ]
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-25",
+      "changes": [
+        {
+          "type": "feat",
+          "text": {
+            "en": "Initial Tier 3 Rust SidecarRunner / serve_stdio reference example.",
+            "zh-CN": "新增 Tier 3 Rust SidecarRunner / serve_stdio 参考示例。"
+          }
+        }
+      ]
+    }
+  ],
+  "category": "ops",
+  "license": "Apache-2.0",
+  "activation_events": ["onSlot:settings.section"],
+  "permissions": ["storage.local", "ui.settings", "krp.ext:send"],
+  "declared_domains": [],
+  "slots": [
+    {
+      "id": "settings.section",
+      "mode": "schema_auto",
+      "ui": {
+        "label": { "en": "Sidecar Demo", "zh-CN": "Sidecar 示例" },
+        "icon": "terminal",
+        "action": "open_modal"
+      }
+    }
+  ],
+  "search_keywords": ["sidecar", "tier3", "jsonrpc", "rust", "stdio"],
+  "settings_schema": [
+    {
+      "key": "heartbeat_timeout_secs",
+      "type": "number",
+      "scope": "host",
+      "default": 15,
+      "min": 5,
+      "max": 120,
+      "step": 5,
+      "label": { "en": "Heartbeat Timeout (s)", "zh-CN": "心跳超时（秒）" }
+    }
+  ]
+}

@@ -1,22 +1,30 @@
 /**
  * JSON-RPC 2.0 iframe client & offline Mock Host for `@kuku-remote/plugin-sdk`.
- * Matches the ABI v1.2.0 contract implemented by KuKu Remote's `PluginIframeSandbox`.
+ * Matches the full ABI v1.6.0 contract implemented by KuKu Remote's `PluginIframeSandbox`.
  */
 
+import { bytesToBase64, compressBytes } from "./binary.ts";
 import {
   HOST_PLUGIN_ABI_VERSION,
   HOST_PLUGIN_API_VERSION,
+  applyDesignTokensToDocument,
+  type PluginCaptureThumbnailRequest,
+  type PluginCaptureThumbnailResult,
   type PluginCompressionKind,
   type PluginCursorSpec,
   type PluginDesignTokens,
+  type PluginDeviceConnectRequest,
   type PluginDeviceHostSummary,
+  type PluginDeviceInventory,
   type PluginEventName,
+  type PluginEventPayloadMap,
   type PluginFilesListing,
   type PluginFloatingBounds,
   type PluginFloatingOpenOptions,
   type PluginFrameSnapshotOptions,
   type PluginFrameSnapshotResult,
   type PluginGestureBinding,
+  type PluginHostGuardStyleSpec,
   type PluginHostInfo,
   type PluginHudDockLayout,
   type PluginHudPolicy,
@@ -30,6 +38,7 @@ import {
   type PluginNetworkPolicy,
   type PluginNetworkStats,
   type PluginNotificationPayload,
+  type PluginPortProbeResult,
   type PluginResolvedDocs,
   type PluginSdkBridge,
   type PluginSessionState,
@@ -43,7 +52,7 @@ import {
 } from "./index.ts";
 
 export interface PostMessageTarget {
-  postMessage(message: unknown, targetOrigin: string): void;
+  postMessage(message: unknown, targetOrigin: string, transfer?: Transferable[]): void;
 }
 
 export interface RpcMessageEvent {
@@ -64,31 +73,75 @@ interface RpcResponse {
   error?: { code: number; message: string };
 }
 
+export interface PluginBootstrapOptions {
+  /** Automatically call `ui.ready()` after `host.ready` or token sync (default: true). */
+  autoReady?: boolean;
+  /** Automatically observe `document.body` and report height via `ui.reportHeight()` (default: true). */
+  autoHeight?: boolean;
+  /** Forward uncaught `error` / `unhandledrejection` events to `plugin.error` (default: true). */
+  catchUncaughtErrors?: boolean;
+  /** Automatically apply `event.theme.tokensChanged` CSS variables to `document.documentElement` (default: true). */
+  applyTokens?: boolean;
+  /** Optional callback triggered when `event.locale.changed` arrives. */
+  onLocaleChanged?: (payload: PluginEventPayloadMap["locale.changed"]) => void;
+}
+
+export interface PluginIframeClientOptions {
+  eventSource?: MessageEventSource;
+  hostPluginApi?: number;
+  timeoutMs?: number;
+  /** Wait for a one-time `event.host.ready` handshake before sending the very first RPC (default: false). */
+  waitForHostReady?: boolean;
+  /** Maximum milliseconds to wait for the one-time `event.host.ready` handshake (default: 400). */
+  hostReadyTimeoutMs?: number;
+}
+
 export interface PluginIframeClient extends PluginSdkBridge {
+  /** Boot helper: applies tokens, wires `autoReady`, `autoHeight` ResizeObserver, and error forwarding. */
+  bootstrap(opts?: PluginBootstrapOptions): Promise<PluginHostInfo>;
+  /** Wait for the one-time `event.host.ready` handshake (resolves immediately once seen or timed out). */
+  waitForReady(timeoutMs?: number): Promise<void>;
   dispose(): void;
 }
 
-export const ABI_V1_4_CAPABILITIES: readonly string[] = [
+/**
+ * Complete ABI v1.6.0 capability list matching `PluginIframeSandbox.tsx` (`ABI_CAPABILITIES`).
+ * Contains all 120 JSON-RPC capability methods plus `"events"`.
+ */
+export const ABI_V1_6_CAPABILITIES: readonly string[] = [
   "host.info",
   "i18n.getBundle",
   "plugin.getDocs",
   "config.get",
   "config.set",
   "config.reset",
+  "storage.getJson",
+  "storage.setJson",
   "ui.toast",
   "ui.openSlot",
   "ui.openFloating",
   "ui.closeFloating",
   "ui.setFloatingBounds",
   "ui.setSlotState",
+  "ui.setWindowFullscreen",
   "ui.getDesignTokens",
+  "ui.reportHeight",
+  "ui.ready",
   "notifications.send",
   "theme.list",
   "theme.register",
   "theme.apply",
   "theme.reset",
+  "theme.getHostGuardStyle",
+  "theme.setHostGuardStyle",
+  "theme.resetHostGuardStyle",
   "devices.list",
+  "devices.listInventory",
   "devices.getActive",
+  "devices.captureThumbnail",
+  "devices.connect",
+  "devices.openSession",
+  "devices.controlTarget",
   "session.getState",
   "session.snapshotFrame",
   "session.injectInput",
@@ -121,8 +174,55 @@ export const ABI_V1_4_CAPABILITIES: readonly string[] = [
   "fs.listRemote",
   "fs.createLocalDir",
   "fs.createRemoteDir",
+  "fs.deleteLocal",
+  "fs.deleteRemote",
   "fs.pushFile",
   "fs.pullFile",
+  "fs.getWorkspaceState",
+  "fs.selectTarget",
+  "fs.enqueueTransfers",
+  "fs.clearFinishedTransfers",
+  "fs.pickUploadFiles",
+  "fs.requestAllFilesPermission",
+  "fs.rememberDir",
+  "apps.getState",
+  "apps.selectTarget",
+  "apps.refresh",
+  "apps.launch",
+  "apps.pinShortcut",
+  "apps.downloadWebClip",
+  "apps.pickApk",
+  "apps.inspectApk",
+  "apps.installApk",
+  "portMapping.getState",
+  "portMapping.selectDevice",
+  "portMapping.connectTunnelOnly",
+  "portMapping.upsertRule",
+  "portMapping.deleteRule",
+  "portMapping.toggleRule",
+  "portMapping.probeTarget",
+  "portMapping.pickFreePort",
+  "portMapping.closeEphemeral",
+  "portMapping.openLocalHttp",
+  "portMapping.triggerRemoteUpgrade",
+  "virtualDisplay.getState",
+  "virtualDisplay.launch",
+  "virtualDisplay.openRemoteToAuth",
+  "virtualDisplay.dismissError",
+  "powerControl.getState",
+  "powerControl.wakeDevice",
+  "powerControl.setHostWol",
+  "powerControl.inspectHostWol",
+  "powerControl.applyHostWolSetup",
+  "keymap.getState",
+  "keymap.activatePreset",
+  "keymap.disableActive",
+  "keymap.importShareCode",
+  "keymap.exportShareCode",
+  "hostControl.getState",
+  "hostControl.setPolicy",
+  "hostControl.openSurface",
+  "hostControl.copyText",
   "ext.send",
   "ext.sendBinary",
   "stream.open",
@@ -132,9 +232,14 @@ export const ABI_V1_4_CAPABILITIES: readonly string[] = [
   "events",
 ];
 
-/** Backward-compatible aliases for ABI v1.3/v1.2 capability lists. */
-export const ABI_V1_3_CAPABILITIES: readonly string[] = ABI_V1_4_CAPABILITIES;
-export const ABI_V1_2_CAPABILITIES: readonly string[] = ABI_V1_4_CAPABILITIES;
+/** Backward-compatible capability aliases. */
+export const ABI_V1_5_CAPABILITIES: readonly string[] = ABI_V1_6_CAPABILITIES;
+export const ABI_V1_4_CAPABILITIES: readonly string[] = ABI_V1_6_CAPABILITIES;
+export const ABI_V1_3_CAPABILITIES: readonly string[] = ABI_V1_6_CAPABILITIES;
+export const ABI_V1_2_CAPABILITIES: readonly string[] = ABI_V1_6_CAPABILITIES;
+
+const SAFE_STORAGE_KEY_RE = /^[a-zA-Z0-9._-]{1,64}$/;
+const MAX_STORAGE_JSON_BYTES = 256 * 1024;
 
 function validateFsPathClient(raw: string): void {
   if (raw.includes("\0")) {
@@ -146,17 +251,62 @@ function validateFsPathClient(raw: string): void {
   }
 }
 
+function validateStorageKeyClient(key: string): void {
+  if (!SAFE_STORAGE_KEY_RE.test(key)) {
+    throw new Error("invalid storage key (must match /^[a-zA-Z0-9._-]{1,64}$/)");
+  }
+}
+
+function validateSchemaPrefix(pluginId: string, schema: string): void {
+  const requiredPrefix = `ext.plugin.${pluginId}.`;
+  if (!schema.startsWith(requiredPrefix)) {
+    throw new Error(`schema must start with '${requiredPrefix}'`);
+  }
+}
+
+/**
+ * Convenience wrapper over `createPluginIframeClient` that targets `window.parent`
+ * inside a sandboxed plugin iframe and automatically reads `?theme=` & `?surface=`.
+ */
+export function createPluginClient(
+  pluginId: string,
+  options?: PluginIframeClientOptions & { targetWindow?: PostMessageTarget }
+): PluginIframeClient {
+  const target =
+    options?.targetWindow ??
+    (typeof window !== "undefined" ? (window.parent as unknown as PostMessageTarget) : undefined);
+  if (!target) {
+    throw new Error("createPluginClient requires a browser iframe window or explicit targetWindow");
+  }
+  if (typeof window !== "undefined" && typeof document !== "undefined") {
+    try {
+      const q = new URLSearchParams(window.location.search || "");
+      const surf = q.get("surface");
+      const theme = q.get("theme");
+      if (surf) document.documentElement.dataset.kukuSurface = surf;
+      if (theme === "dark" || theme === "light") {
+        document.documentElement.dataset.kukuTheme = theme;
+      }
+    } catch {
+      // Ignore URLSearchParams errors in non-standard environments.
+    }
+  }
+  return createPluginIframeClient(pluginId, target, options);
+}
+
 export function createPluginIframeClient(
   pluginId: string,
   targetWindow: PostMessageTarget,
-  options?: {
-    eventSource?: MessageEventSource;
-    hostPluginApi?: number;
-    timeoutMs?: number;
-  }
+  options?: PluginIframeClientOptions
 ): PluginIframeClient {
   let nextId = 1;
   const timeoutMs = options?.timeoutMs ?? 5000;
+  let hostReadySeen = false;
+  let readyPromise: Promise<void> | null = null;
+  let resolveReady: (() => void) | null = null;
+  let resizeObserver: ResizeObserver | null = null;
+  const cleanupFns: Array<() => void> = [];
+
   const pending = new Map<
     number,
     {
@@ -165,14 +315,37 @@ export function createPluginIframeClient(
       timer: ReturnType<typeof setTimeout>;
     }
   >();
-  const eventListeners = new Map<
-    PluginEventName,
-    Set<(payload: Record<string, unknown>) => void>
-  >();
+  const eventListeners = new Map<string, Set<(payload: unknown) => void>>();
 
   const eventSource: MessageEventSource | undefined =
     options?.eventSource ??
     (typeof window !== "undefined" ? (window as unknown as MessageEventSource) : undefined);
+
+  const markHostReady = () => {
+    hostReadySeen = true;
+    if (resolveReady) {
+      const fn = resolveReady;
+      resolveReady = null;
+      fn();
+    }
+  };
+
+  const waitForReady = (maxWaitMs = options?.hostReadyTimeoutMs ?? 400): Promise<void> => {
+    if (hostReadySeen) return Promise.resolve();
+    if (!readyPromise) {
+      readyPromise = new Promise<void>((resolve) => {
+        const timer = setTimeout(() => {
+          resolveReady = null;
+          resolve();
+        }, maxWaitMs);
+        resolveReady = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+      });
+    }
+    return readyPromise;
+  };
 
   const onMessage = (event: RpcMessageEvent) => {
     const msg = event.data as RpcResponse | null | undefined;
@@ -180,7 +353,10 @@ export function createPluginIframeClient(
       return;
     }
     if (typeof msg.method === "string" && msg.method.startsWith("event.") && msg.id === undefined) {
-      const evName = msg.method.slice("event.".length) as PluginEventName;
+      const evName = msg.method.slice("event.".length);
+      if (evName === "host.ready") {
+        markHostReady();
+      }
       const listeners = eventListeners.get(evName);
       if (listeners) {
         const payload =
@@ -213,7 +389,11 @@ export function createPluginIframeClient(
 
   eventSource?.addEventListener("message", onMessage);
 
-  const call = <T>(method: string, params?: Record<string, unknown>): Promise<T> => {
+  const sendRaw = <T>(
+    method: string,
+    params?: Record<string, unknown>,
+    transfer?: Transferable[]
+  ): Promise<T> => {
     const id = nextId++;
     return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -225,19 +405,69 @@ export function createPluginIframeClient(
         reject,
         timer,
       });
-      targetWindow.postMessage(
-        {
-          jsonrpc: "2.0",
-          id,
-          method,
-          params: params ?? {},
-        },
-        "*"
-      );
+      const envelope = {
+        jsonrpc: "2.0",
+        id,
+        method,
+        params: params ?? {},
+      };
+      if (transfer && transfer.length > 0) {
+        try {
+          targetWindow.postMessage(envelope, "*", transfer);
+        } catch {
+          targetWindow.postMessage(envelope, "*");
+        }
+      } else {
+        targetWindow.postMessage(envelope, "*");
+      }
     });
   };
 
-  return {
+  const call = async <T>(
+    method: string,
+    params?: Record<string, unknown>,
+    transfer?: Transferable[]
+  ): Promise<T> => {
+    // One-time boot handshake wait — never loops or spams retries per RPC.
+    if (options?.waitForHostReady && !hostReadySeen) {
+      await waitForReady();
+    }
+    return sendRaw<T>(method, params, transfer);
+  };
+
+  const extBridge: PluginSdkBridge["ext"] = {
+    send: async (schema: string, payload: Record<string, unknown>) => {
+      validateSchemaPrefix(pluginId, schema);
+      await call("ext.send", { schema, payload });
+    },
+    sendBinary: async (
+      schema: string,
+      dataBase64: string,
+      compression: PluginCompressionKind = "none"
+    ) => {
+      validateSchemaPrefix(pluginId, schema);
+      await call("ext.sendBinary", { schema, dataBase64, compression });
+    },
+    sendBytes: async (schema: string, bytes: Uint8Array, opts) => {
+      validateSchemaPrefix(pluginId, schema);
+      const wantComp = opts?.compression ?? "none";
+      if (wantComp !== "none") {
+        const comp = await compressBytes(bytes, wantComp);
+        const dataBase64 = bytesToBase64(comp.bytes);
+        await call("ext.sendBinary", { schema, dataBase64, compression: comp.format });
+        return;
+      }
+      const dataBase64 = bytesToBase64(bytes);
+      if (opts?.transfer && bytes.byteLength > 0 && typeof ArrayBuffer !== "undefined") {
+        const copy = new Uint8Array(bytes);
+        await call("ext.sendBinary", { schema, dataBase64, compression: "none" }, [copy.buffer]);
+      } else {
+        await call("ext.sendBinary", { schema, dataBase64, compression: "none" });
+      }
+    },
+  };
+
+  const client: PluginIframeClient = {
     pluginId,
     hostPluginApi: options?.hostPluginApi ?? HOST_PLUGIN_API_VERSION,
     host: {
@@ -245,26 +475,47 @@ export function createPluginIframeClient(
     },
     i18n: {
       getBundle: (locale?: string) =>
-        call<PluginLocaleBundle & { activeLocale: string; supportedLocales: string[] }>(
-          "i18n.getBundle",
-          locale ? { locale } : {}
-        ),
+        call<
+          PluginLocaleBundle & {
+            activeLocale: string;
+            defaultLocale: string;
+            supportedLocales: string[];
+          }
+        >("i18n.getBundle", locale ? { locale } : {}),
     },
     plugin: {
       getDocs: (locale?: string) =>
         call<PluginResolvedDocs>("plugin.getDocs", locale ? { locale } : {}),
+      reportError: (message: string, detail?: Record<string, unknown>) =>
+        call<{ recorded: boolean }>("plugin.error", { message, ...(detail ? { detail } : {}) }),
     },
     config: {
       get: <T extends Record<string, unknown> = Record<string, unknown>>() =>
         call<T>("config.get"),
-      set: async (patch: Record<string, unknown>) => {
-        await call("config.set", { patch });
+      set: <T extends Record<string, unknown> = Record<string, unknown>>(
+        patch: Record<string, unknown>
+      ) => call<T>("config.set", { patch }),
+      reset: <T extends Record<string, unknown> = Record<string, unknown>>() =>
+        call<T>("config.reset"),
+    },
+    storage: {
+      getJson: async <T = unknown>(key: string) => {
+        validateStorageKeyClient(key);
+        return call<{ key: string; value: T | null }>("storage.getJson", { key });
       },
-      reset: async () => {
-        await call("config.reset");
+      setJson: async (key: string, value: unknown) => {
+        validateStorageKeyClient(key);
+        const serialized = JSON.stringify(value ?? null);
+        if (serialized.length > MAX_STORAGE_JSON_BYTES) {
+          throw new Error("storage payload exceeds 256 KiB limit");
+        }
+        return call<{ ok: boolean; key: string }>("storage.setJson", { key, value });
       },
     },
     ui: {
+      ready: () => call<{ ok: boolean }>("ui.ready"),
+      reportHeight: (height: number) =>
+        call<{ ok: boolean }>("ui.reportHeight", { height: Math.max(1, Math.round(height)) }),
       toast: async (message: string) => {
         await call("ui.toast", { message });
       },
@@ -285,6 +536,11 @@ export function createPluginIframeClient(
           slotId,
           ...state,
         }),
+      setWindowFullscreen: (req) =>
+        call<{ fullscreen: boolean }>(
+          "ui.setWindowFullscreen",
+          req as unknown as Record<string, unknown>
+        ),
       getDesignTokens: () => call<PluginDesignTokens>("ui.getDesignTokens"),
     },
     notifications: {
@@ -306,14 +562,12 @@ export function createPluginIframeClient(
         await call("theme.reset");
       },
       getHostGuardStyle: () =>
-        call<(import("./index").PluginHostGuardStyleSpec & { pluginId: string }) | null>(
-          "theme.getHostGuardStyle"
+        call<(PluginHostGuardStyleSpec & { pluginId: string }) | null>("theme.getHostGuardStyle"),
+      setHostGuardStyle: (style: PluginHostGuardStyleSpec) =>
+        call<{ ok: boolean; style: PluginHostGuardStyleSpec & { pluginId: string } }>(
+          "theme.setHostGuardStyle",
+          { style }
         ),
-      setHostGuardStyle: (style: import("./index").PluginHostGuardStyleSpec) =>
-        call<{
-          ok: boolean;
-          style: import("./index").PluginHostGuardStyleSpec & { pluginId: string };
-        }>("theme.setHostGuardStyle", { style }),
       resetHostGuardStyle: async () => {
         await call("theme.resetHostGuardStyle");
       },
@@ -325,8 +579,20 @@ export function createPluginIframeClient(
           activeHostId: string | null;
           activeTargetId: string | null;
         }>("devices.list"),
+      listInventory: () => call<PluginDeviceInventory>("devices.listInventory"),
       getActive: () =>
         call<{ hostId: string | null; targetId: string | null }>("devices.getActive"),
+      captureThumbnail: (req: PluginCaptureThumbnailRequest) =>
+        call<PluginCaptureThumbnailResult>(
+          "devices.captureThumbnail",
+          req as unknown as Record<string, unknown>
+        ),
+      connect: (req: PluginDeviceConnectRequest) =>
+        call<{ ok: boolean }>("devices.connect", req as unknown as Record<string, unknown>),
+      openSession: (req) =>
+        call<{ ok: boolean }>("devices.openSession", req as unknown as Record<string, unknown>),
+      controlTarget: (req) =>
+        call<{ ok: boolean }>("devices.controlTarget", req as unknown as Record<string, unknown>),
     },
     session: {
       getState: () => call<PluginSessionState>("session.getState"),
@@ -336,10 +602,7 @@ export function createPluginIframeClient(
           (opts ?? {}) as Record<string, unknown>
         ),
       injectInput: (action: PluginInjectInputAction) =>
-        call<{ ok: boolean }>(
-          "session.injectInput",
-          action as unknown as Record<string, unknown>
-        ),
+        call<{ ok: boolean }>("session.injectInput", action as unknown as Record<string, unknown>),
       emergencyStop: () => call<{ stopped: boolean }>("session.emergencyStop"),
     },
     stage: {
@@ -424,6 +687,14 @@ export function createPluginIframeClient(
         validateFsPathClient(dirPath);
         await call("fs.createRemoteDir", { hostId, targetId, path: dirPath });
       },
+      deleteLocal: async (filePath: string) => {
+        validateFsPathClient(filePath);
+        await call("fs.deleteLocal", { path: filePath });
+      },
+      deleteRemote: async (hostId: string, targetId: string, filePath: string) => {
+        validateFsPathClient(filePath);
+        await call("fs.deleteRemote", { hostId, targetId, path: filePath });
+      },
       pushFile: (params) => {
         validateFsPathClient(params.localPath);
         validateFsPathClient(params.remoteDir);
@@ -434,7 +705,90 @@ export function createPluginIframeClient(
         validateFsPathClient(params.localDir);
         return call<{ ok: boolean; detail?: string }>("fs.pullFile", params);
       },
+      getWorkspaceState: <T = Record<string, unknown>>() => call<T>("fs.getWorkspaceState"),
+      selectTarget: (req) =>
+        call<{ ok: boolean }>("fs.selectTarget", req as unknown as Record<string, unknown>),
+      enqueueTransfers: (items) => call<{ ok: boolean }>("fs.enqueueTransfers", { items }),
+      clearFinishedTransfers: () => call<{ ok: boolean }>("fs.clearFinishedTransfers"),
+      pickUploadFiles: (req) =>
+        call<unknown>("fs.pickUploadFiles", req as unknown as Record<string, unknown>),
+      requestAllFilesPermission: () => call<unknown>("fs.requestAllFilesPermission"),
+      rememberDir: (req) =>
+        call<{ ok: boolean }>("fs.rememberDir", req as unknown as Record<string, unknown>),
     },
+    apps: {
+      getState: <T = Record<string, unknown>>() => call<T>("apps.getState"),
+      selectTarget: (req) =>
+        call<unknown>("apps.selectTarget", req as unknown as Record<string, unknown>),
+      refresh: () => call<unknown>("apps.refresh"),
+      launch: (packageName, orientation) =>
+        call<unknown>("apps.launch", { packageName, orientation: orientation ?? null }),
+      pinShortcut: (packageName) => call<unknown>("apps.pinShortcut", { packageName }),
+      downloadWebClip: (packageName) => call<unknown>("apps.downloadWebClip", { packageName }),
+      pickApk: () => call<unknown>("apps.pickApk"),
+      inspectApk: (apkPath) => {
+        validateFsPathClient(apkPath);
+        return call<unknown>("apps.inspectApk", { path: apkPath });
+      },
+      installApk: (apkPath) => {
+        if (apkPath) validateFsPathClient(apkPath);
+        return call<unknown>("apps.installApk", apkPath ? { path: apkPath } : {});
+      },
+    },
+    portMapping: {
+      getState: <T = Record<string, unknown>>() => call<T>("portMapping.getState"),
+      selectDevice: (deviceId) => call<{ ok: boolean }>("portMapping.selectDevice", { deviceId }),
+      connectTunnelOnly: (deviceId) => call<unknown>("portMapping.connectTunnelOnly", { deviceId }),
+      upsertRule: (rule) => call<unknown>("portMapping.upsertRule", { rule }),
+      deleteRule: (ruleId) => call<unknown>("portMapping.deleteRule", { ruleId }),
+      toggleRule: (ruleId, enabled) =>
+        call<unknown>("portMapping.toggleRule", { ruleId, enabled }),
+      probeTarget: (req) =>
+        call<PluginPortProbeResult>(
+          "portMapping.probeTarget",
+          req as unknown as Record<string, unknown>
+        ),
+      pickFreePort: (bindIp) =>
+        call<{ port: number }>("portMapping.pickFreePort", bindIp ? { bindIp } : {}),
+      closeEphemeral: (tunnelId) => call<unknown>("portMapping.closeEphemeral", { tunnelId }),
+      openLocalHttp: (req) =>
+        call<{ ok: boolean }>(
+          "portMapping.openLocalHttp",
+          req as unknown as Record<string, unknown>
+        ),
+      triggerRemoteUpgrade: (hostId) =>
+        call<unknown>("portMapping.triggerRemoteUpgrade", { hostId }),
+    },
+    virtualDisplay: {
+      getState: <T = Record<string, unknown>>() => call<T>("virtualDisplay.getState"),
+      launch: (req) =>
+        call<unknown>("virtualDisplay.launch", req as unknown as Record<string, unknown>),
+      openRemoteToAuth: (hostId) => call<unknown>("virtualDisplay.openRemoteToAuth", { hostId }),
+      dismissError: () => call<{ ok: boolean }>("virtualDisplay.dismissError"),
+    },
+    powerControl: {
+      getState: <T = Record<string, unknown>>() => call<T>("powerControl.getState"),
+      wakeDevice: (deviceId) => call<unknown>("powerControl.wakeDevice", { deviceId }),
+      setHostWol: (req) =>
+        call<unknown>("powerControl.setHostWol", req as unknown as Record<string, unknown>),
+      inspectHostWol: () => call<Record<string, unknown>>("powerControl.inspectHostWol"),
+      applyHostWolSetup: () => call<unknown>("powerControl.applyHostWolSetup"),
+    },
+    keymap: {
+      getState: <T = Record<string, unknown>>() => call<T>("keymap.getState"),
+      activatePreset: (presetId) => call<unknown>("keymap.activatePreset", { presetId }),
+      disableActive: () => call<unknown>("keymap.disableActive"),
+      importShareCode: (code) => call<unknown>("keymap.importShareCode", { code }),
+      exportShareCode: () => call<Record<string, unknown>>("keymap.exportShareCode"),
+    },
+    hostControl: {
+      getState: <T = Record<string, unknown>>() => call<T>("hostControl.getState"),
+      setPolicy: (patch) => call<unknown>("hostControl.setPolicy", { patch }),
+      openSurface: (target, params) =>
+        call<unknown>("hostControl.openSurface", { ...(params ?? {}), target }),
+      copyText: (text) => call<{ ok: boolean }>("hostControl.copyText", { text }),
+    },
+    ext: extBridge,
     stream: {
       open: (tag: string, opts?: { compression?: PluginCompressionKind }) =>
         call<{ streamId: string }>("stream.open", {
@@ -443,6 +797,28 @@ export function createPluginIframeClient(
         }),
       write: (streamId: string, dataBase64: string) =>
         call<{ ok: boolean; bytes: number }>("stream.write", { streamId, dataBase64 }),
+      writeBytes: async (streamId: string, bytes: Uint8Array, opts) => {
+        const wantComp = opts?.compression ?? "none";
+        if (wantComp !== "none") {
+          const comp = await compressBytes(bytes, wantComp);
+          const dataBase64 = bytesToBase64(comp.bytes);
+          return call<{ ok: boolean; bytes: number }>("stream.write", {
+            streamId,
+            dataBase64,
+            compression: comp.format,
+          });
+        }
+        const dataBase64 = bytesToBase64(bytes);
+        if (opts?.transfer && bytes.byteLength > 0 && typeof ArrayBuffer !== "undefined") {
+          const copy = new Uint8Array(bytes);
+          return call<{ ok: boolean; bytes: number }>(
+            "stream.write",
+            { streamId, dataBase64, bytes: copy.buffer },
+            [copy.buffer]
+          );
+        }
+        return call<{ ok: boolean; bytes: number }>("stream.write", { streamId, dataBase64 });
+      },
       close: async (streamId: string) => {
         await call("stream.close", { streamId });
       },
@@ -454,38 +830,106 @@ export function createPluginIframeClient(
           ...(opts ?? {}),
         }),
     },
-    sendExt: async (schema: string, payload: Record<string, unknown>) => {
-      const requiredPrefix = `ext.plugin.${pluginId}.`;
-      if (!schema.startsWith(requiredPrefix)) {
-        throw new Error(`schema must start with '${requiredPrefix}'`);
-      }
-      await call("ext.send", { schema, payload });
-    },
-    sendBinaryExt: async (
-      schema: string,
-      dataBase64: string,
-      compression: PluginCompressionKind = "none"
+    sendExt: extBridge.send,
+    sendBinaryExt: extBridge.sendBinary,
+    on: <E extends PluginEventName>(
+      event: E,
+      handler: (payload: PluginEventPayloadMap[E]) => void
     ) => {
-      const requiredPrefix = `ext.plugin.${pluginId}.`;
-      if (!schema.startsWith(requiredPrefix)) {
-        throw new Error(`schema must start with '${requiredPrefix}'`);
-      }
-      await call("ext.sendBinary", { schema, dataBase64, compression });
-    },
-    on: (event: PluginEventName, handler: (payload: Record<string, unknown>) => void) => {
       let set = eventListeners.get(event);
       if (!set) {
         set = new Set();
         eventListeners.set(event, set);
       }
-      set.add(handler);
+      const wrapped = handler as (payload: unknown) => void;
+      set.add(wrapped);
       return () => {
-        set?.delete(handler);
+        set?.delete(wrapped);
       };
+    },
+    waitForReady,
+    bootstrap: async (bootOpts?: PluginBootstrapOptions) => {
+      const autoReady = bootOpts?.autoReady !== false;
+      const autoHeight = bootOpts?.autoHeight !== false;
+      const catchErrors = bootOpts?.catchUncaughtErrors !== false;
+      const applyTokens = bootOpts?.applyTokens !== false;
+
+      if (applyTokens) {
+        cleanupFns.push(
+          client.on("theme.tokensChanged", (tok) => {
+            applyDesignTokensToDocument(tok.tokens, tok.theme, tok.dir);
+          })
+        );
+      }
+      if (bootOpts?.onLocaleChanged) {
+        const cb = bootOpts.onLocaleChanged;
+        cleanupFns.push(client.on("locale.changed", cb));
+      }
+
+      if (catchErrors && typeof window !== "undefined") {
+        const onErr = (ev: Event) => {
+          const e = ev as ErrorEvent;
+          const message = e.message || "Unhandled plugin error";
+          void client.plugin.reportError(message).catch(() => {});
+        };
+        const onRej = (ev: Event) => {
+          const e = ev as PromiseRejectionEvent;
+          const message =
+            e.reason instanceof Error ? e.reason.message : String(e.reason ?? "Unhandled rejection");
+          void client.plugin.reportError(message).catch(() => {});
+        };
+        window.addEventListener("error", onErr);
+        window.addEventListener("unhandledrejection", onRej);
+        cleanupFns.push(() => {
+          window.removeEventListener("error", onErr);
+          window.removeEventListener("unhandledrejection", onRej);
+        });
+      }
+
+      await waitForReady();
+      const [info, tokens] = await Promise.all([
+        client.host.info(),
+        applyTokens ? client.ui.getDesignTokens().catch(() => null) : Promise.resolve(null),
+      ]);
+      if (tokens) {
+        applyDesignTokensToDocument(tokens.tokens, tokens.theme, tokens.dir);
+      }
+
+      if (autoHeight && typeof document !== "undefined" && document.body) {
+        const report = () => {
+          const h = Math.max(
+            document.body.scrollHeight || 0,
+            document.documentElement?.scrollHeight || 0
+          );
+          if (h > 0) void client.ui.reportHeight(h).catch(() => {});
+        };
+        report();
+        if (typeof ResizeObserver !== "undefined") {
+          resizeObserver = new ResizeObserver(report);
+          resizeObserver.observe(document.body);
+        }
+      }
+
+      if (autoReady) {
+        await client.ui.ready().catch(() => {});
+      }
+      return info;
     },
     dispose: () => {
       eventSource?.removeEventListener("message", onMessage);
       eventListeners.clear();
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+        resizeObserver = null;
+      }
+      while (cleanupFns.length > 0) {
+        const fn = cleanupFns.pop();
+        try {
+          fn?.();
+        } catch {
+          // Ignore cleanup errors during teardown.
+        }
+      }
       for (const [, entry] of pending) {
         clearTimeout(entry.timer);
         entry.reject(new Error("RPC client disposed"));
@@ -493,6 +937,8 @@ export function createPluginIframeClient(
       pending.clear();
     },
   };
+
+  return client;
 }
 
 export interface MockPluginHostOptions {
@@ -510,6 +956,7 @@ export interface MockPluginHostOptions {
   fetchHandler?: (url: string, opts?: PluginNetFetchOptions) => Promise<PluginNetFetchResponse>;
   localeBundles?: Record<string, PluginLocaleBundle>;
   docs?: PluginResolvedDocs;
+  inventory?: Partial<PluginDeviceInventory>;
 }
 
 export interface MockPluginHost extends PluginSdkBridge {
@@ -525,16 +972,24 @@ export interface MockPluginHost extends PluginSdkBridge {
   readonly injectedInputs: PluginInjectInputAction[];
   readonly fsOperations: Array<{ op: string; payload: Record<string, unknown> }>;
   readonly streamsLog: Array<{ op: string; streamId: string; detail?: string }>;
+  readonly reportedErrors: Array<{ message: string; detail?: Record<string, unknown> }>;
   readonly slotStates: Record<string, PluginSlotDynamicState>;
+  readonly copiedTexts: string[];
   floatingOpen: boolean;
+  isReady: boolean;
+  reportedHeight: number | null;
+  windowFullscreen: boolean;
   activeThemeId: string | null;
   activeCursor: PluginCursorSpec | null;
-  emit(event: PluginEventName, payload?: Record<string, unknown>): void;
+  hostGuardStyle: (PluginHostGuardStyleSpec & { pluginId: string }) | null;
+  emit<E extends PluginEventName>(event: E, payload?: PluginEventPayloadMap[E]): void;
   snapshotConfig(): Record<string, unknown>;
+  snapshotStorage(): Record<string, unknown>;
 }
 
 /**
  * In-memory Mock Host for offline unit testing of KuKu plugins outside the desktop app.
+ * Covers every ABI v1.6.0 namespace.
  */
 export function createMockPluginHost(
   pluginId: string,
@@ -548,6 +1003,7 @@ export function createMockPluginHost(
   const hostPluginApi = opts.hostPluginApi ?? HOST_PLUGIN_API_VERSION;
   const defaults = { ...initialConfig };
   let state = { ...initialConfig };
+  const kvStorage = new Map<string, unknown>();
   const sentExtensions: Array<{ schema: string; payload: Record<string, unknown> }> = [];
   const sentBinaryExtensions: Array<{
     schema: string;
@@ -560,10 +1016,14 @@ export function createMockPluginHost(
   const injectedInputs: PluginInjectInputAction[] = [];
   const fsOperations: Array<{ op: string; payload: Record<string, unknown> }> = [];
   const streamsLog: Array<{ op: string; streamId: string; detail?: string }> = [];
+  const reportedErrors: Array<{ message: string; detail?: Record<string, unknown> }> = [];
   const slotStates: Record<string, PluginSlotDynamicState> = {};
+  const copiedTexts: string[] = [];
   const themes = new Map<string, PluginThemeDefinition>();
   const gestures = new Map<string, PluginGestureBinding>();
   let streamSeq = 1;
+  let storageRevision = 0;
+
   let networkPolicy: PluginNetworkPolicy = {
     prefer_lan: true,
     route_mode: "auto",
@@ -608,10 +1068,16 @@ export function createMockPluginHost(
     order: [],
     hiddenIds: [],
   };
-  const listeners = new Map<
-    PluginEventName,
-    Set<(payload: Record<string, unknown>) => void>
-  >();
+
+  let fsWorkspaceState: Record<string, unknown> = { selectedHostId: null, selectedTargetId: null };
+  let appsState: Record<string, unknown> = { apps: [], selectedHostId: null };
+  let portMappingState: Record<string, unknown> = { rules: [], tunnels: [], selectedDeviceId: null };
+  let virtualDisplayState: Record<string, unknown> = { active: false, error: null };
+  let powerControlState: Record<string, unknown> = { hostWolEnabled: false, devices: [] };
+  let keymapState: Record<string, unknown> = { activePresetId: null, presets: [] };
+  let hostControlState: Record<string, unknown> = { policy: {} };
+
+  const listeners = new Map<string, Set<(payload: unknown) => void>>();
 
   const mockHosts: PluginDeviceHostSummary[] = opts.hosts ?? [];
   const activeHostId = opts.activeHostId ?? mockHosts[0]?.host_id ?? null;
@@ -624,6 +1090,39 @@ export function createMockPluginHost(
     entries: [],
   });
 
+  const extBridge: PluginSdkBridge["ext"] = {
+    send: async (schema: string, payload: Record<string, unknown>) => {
+      validateSchemaPrefix(pluginId, schema);
+      sentExtensions.push({ schema, payload: { ...payload } });
+    },
+    sendBinary: async (
+      schema: string,
+      dataBase64: string,
+      compression: PluginCompressionKind = "none"
+    ) => {
+      validateSchemaPrefix(pluginId, schema);
+      sentBinaryExtensions.push({ schema, dataBase64, compression });
+    },
+    sendBytes: async (schema: string, bytes: Uint8Array, sOpts) => {
+      validateSchemaPrefix(pluginId, schema);
+      const wantComp = sOpts?.compression ?? "none";
+      if (wantComp !== "none") {
+        const comp = await compressBytes(bytes, wantComp);
+        sentBinaryExtensions.push({
+          schema,
+          dataBase64: bytesToBase64(comp.bytes),
+          compression: comp.format,
+        });
+      } else {
+        sentBinaryExtensions.push({
+          schema,
+          dataBase64: bytesToBase64(bytes),
+          compression: "none",
+        });
+      }
+    },
+  };
+
   const mock: MockPluginHost = {
     pluginId,
     hostPluginApi,
@@ -635,16 +1134,23 @@ export function createMockPluginHost(
     injectedInputs,
     fsOperations,
     streamsLog,
+    reportedErrors,
     slotStates,
+    copiedTexts,
     floatingOpen: false,
+    isReady: false,
+    reportedHeight: null,
+    windowFullscreen: false,
     activeThemeId: null,
     activeCursor: null,
+    hostGuardStyle: null,
     snapshotConfig: () => ({ ...state }),
-    emit: (event, payload = {}) => {
+    snapshotStorage: () => Object.fromEntries(kvStorage.entries()),
+    emit: (event, payload) => {
       const set = listeners.get(event);
       if (!set) return;
       for (const fn of set) {
-        fn(payload);
+        fn(payload ?? {});
       }
     },
     host: {
@@ -682,7 +1188,7 @@ export function createMockPluginHost(
           "krp.ext:send",
           "krp.stream:binary",
         ],
-        capabilities: [...ABI_V1_3_CAPABILITIES],
+        capabilities: [...ABI_V1_6_CAPABILITIES],
       }),
     },
     i18n: {
@@ -691,7 +1197,9 @@ export function createMockPluginHost(
         const supportedLocales = Object.keys(bundles).length > 0 ? Object.keys(bundles) : ["en"];
         const req = locale ?? opts.locale ?? "en";
         const matched =
-          bundles[req] ?? bundles.en ?? Object.values(bundles)[0] ?? {
+          bundles[req] ??
+          bundles.en ??
+          Object.values(bundles)[0] ?? {
             schema_version: 1 as const,
             locale: "en",
             messages: {},
@@ -699,6 +1207,7 @@ export function createMockPluginHost(
         return {
           ...matched,
           activeLocale: matched.locale || req,
+          defaultLocale: "en",
           supportedLocales,
         };
       },
@@ -707,24 +1216,60 @@ export function createMockPluginHost(
       getDocs: async (locale?: string) =>
         opts.docs ?? {
           locale: locale ?? opts.locale ?? "en",
-          supportedLocales: Object.keys(opts.localeBundles ?? {}).length > 0
-            ? Object.keys(opts.localeBundles ?? {})
-            : ["en"],
+          supportedLocales:
+            Object.keys(opts.localeBundles ?? {}).length > 0
+              ? Object.keys(opts.localeBundles ?? {})
+              : ["en"],
           guide: { summary: "Mock guide summary", sections: [] },
           changelog: [],
         },
+      reportError: async (message: string, detail?: Record<string, unknown>) => {
+        reportedErrors.push({ message, detail });
+        return { recorded: true };
+      },
     },
     config: {
       get: async <T extends Record<string, unknown> = Record<string, unknown>>() =>
         ({ ...state }) as T,
-      set: async (patch: Record<string, unknown>) => {
+      set: async <T extends Record<string, unknown> = Record<string, unknown>>(
+        patch: Record<string, unknown>
+      ) => {
         state = { ...state, ...patch };
+        return { ...state } as T;
       },
-      reset: async () => {
+      reset: async <T extends Record<string, unknown> = Record<string, unknown>>() => {
         state = { ...defaults };
+        return { ...state } as T;
+      },
+    },
+    storage: {
+      getJson: async <T = unknown>(key: string) => {
+        validateStorageKeyClient(key);
+        const val = kvStorage.has(key) ? (kvStorage.get(key) as T) : null;
+        return { key, value: val };
+      },
+      setJson: async (key: string, value: unknown) => {
+        validateStorageKeyClient(key);
+        const raw = JSON.stringify(value ?? null);
+        if (raw.length > MAX_STORAGE_JSON_BYTES) {
+          throw new Error("storage payload exceeds 256 KiB limit");
+        }
+        kvStorage.set(key, JSON.parse(raw));
+        storageRevision += 1;
+        mock.emit("storage.changed", { revision: storageRevision });
+        return { ok: true, key };
       },
     },
     ui: {
+      ready: async () => {
+        mock.isReady = true;
+        return { ok: true };
+      },
+      reportHeight: async (height: number) => {
+        mock.reportedHeight = Math.max(1, Math.round(height));
+        mock.isReady = true;
+        return { ok: true };
+      },
       toast: async (message: string) => {
         toasts.push(message);
       },
@@ -741,6 +1286,10 @@ export function createMockPluginHost(
       setSlotState: async (slotId: PluginSlotId, next: PluginSlotDynamicState) => {
         slotStates[slotId] = { ...(slotStates[slotId] ?? {}), ...next };
         return { ok: true };
+      },
+      setWindowFullscreen: async (req) => {
+        mock.windowFullscreen = req.toggle ? !mock.windowFullscreen : Boolean(req.fullscreen);
+        return { fullscreen: mock.windowFullscreen };
       },
       getDesignTokens: async () => ({
         theme: opts.theme ?? "light",
@@ -781,6 +1330,15 @@ export function createMockPluginHost(
       reset: async () => {
         mock.activeThemeId = null;
       },
+      getHostGuardStyle: async () => (mock.hostGuardStyle ? { ...mock.hostGuardStyle } : null),
+      setHostGuardStyle: async (style: PluginHostGuardStyleSpec) => {
+        const saved = { pluginId, ...style };
+        mock.hostGuardStyle = saved;
+        return { ok: true, style: { ...saved } };
+      },
+      resetHostGuardStyle: async () => {
+        mock.hostGuardStyle = null;
+      },
     },
     devices: {
       list: async () => ({
@@ -788,10 +1346,57 @@ export function createMockPluginHost(
         activeHostId,
         activeTargetId,
       }),
+      listInventory: async () => ({
+        hosts:
+          opts.inventory?.hosts ??
+          mockHosts.map((h) => ({
+            host_id: h.host_id,
+            host_name: h.host_name,
+            host_platform: h.host_platform,
+            connected: h.connected,
+            online: h.online,
+            transport_kind: "lan_direct",
+            rtt_ms: 12,
+            is_lan: true,
+            targets: h.targets.map((tg) => ({
+              ...tg,
+              resolution: [1920, 1080] as [number, number],
+              refresh_rate: 60,
+              battery_pct: null,
+              capabilities: {
+                remote_control: true,
+                terminal: true,
+                file_transfer: true,
+                vm_lifecycle: false,
+                amoled_blackout: false,
+              },
+            })),
+          })),
+        cloudNodes: opts.inventory?.cloudNodes ?? [],
+        discovered: opts.inventory?.discovered ?? [],
+        bookmarks: opts.inventory?.bookmarks ?? [],
+        connectingHostIds: opts.inventory?.connectingHostIds ?? [],
+        thumbnails: opts.inventory?.thumbnails ?? {},
+        windowFullscreen: mock.windowFullscreen,
+        capabilities: opts.inventory?.capabilities ?? {
+          canOpenTerminal: true,
+          canOpenTransfer: true,
+          canToggleFullscreen: true,
+        },
+      }),
       getActive: async () => ({
         hostId: activeHostId,
         targetId: activeTargetId,
       }),
+      captureThumbnail: async (req) => ({
+        dataUrl: "data:image/png;base64,iVBORw0KGgo=",
+        dhashHex: req.knownDhash ?? "0123456789abcdef",
+        unchanged: Boolean(req.knownDhash),
+        capturedAtMs: Date.now(),
+      }),
+      connect: async () => ({ ok: true }),
+      openSession: async () => ({ ok: true }),
+      controlTarget: async () => ({ ok: true }),
     },
     session: {
       getState: async () => ({
@@ -949,10 +1554,15 @@ export function createMockPluginHost(
       },
       createRemoteDir: async (hostId: string, targetId: string, dirPath: string) => {
         validateFsPathClient(dirPath);
-        fsOperations.push({
-          op: "createRemoteDir",
-          payload: { hostId, targetId, path: dirPath },
-        });
+        fsOperations.push({ op: "createRemoteDir", payload: { hostId, targetId, path: dirPath } });
+      },
+      deleteLocal: async (filePath: string) => {
+        validateFsPathClient(filePath);
+        fsOperations.push({ op: "deleteLocal", payload: { path: filePath } });
+      },
+      deleteRemote: async (hostId: string, targetId: string, filePath: string) => {
+        validateFsPathClient(filePath);
+        fsOperations.push({ op: "deleteRemote", payload: { hostId, targetId, path: filePath } });
       },
       pushFile: async (params) => {
         validateFsPathClient(params.localPath);
@@ -966,7 +1576,122 @@ export function createMockPluginHost(
         fsOperations.push({ op: "pullFile", payload: { ...params } });
         return { ok: true };
       },
+      getWorkspaceState: async <T = Record<string, unknown>>() => ({ ...fsWorkspaceState }) as T,
+      selectTarget: async (req) => {
+        fsWorkspaceState = {
+          ...fsWorkspaceState,
+          selectedHostId: req.hostId,
+          selectedTargetId: req.targetId ?? null,
+        };
+        return { ok: true };
+      },
+      enqueueTransfers: async (items) => {
+        fsOperations.push({ op: "enqueueTransfers", payload: { count: items.length } });
+        return { ok: true };
+      },
+      clearFinishedTransfers: async () => {
+        fsOperations.push({ op: "clearFinishedTransfers", payload: {} });
+        return { ok: true };
+      },
+      pickUploadFiles: async () => ({ ok: true, files: [] }),
+      requestAllFilesPermission: async () => ({ ok: true, granted: true }),
+      rememberDir: async (req) => {
+        fsOperations.push({ op: "rememberDir", payload: { ...req } });
+        return { ok: true };
+      },
     },
+    apps: {
+      getState: async <T = Record<string, unknown>>() => ({ ...appsState }) as T,
+      selectTarget: async (req) => {
+        appsState = { ...appsState, selectedHostId: req.hostId, selectedTargetId: req.targetId ?? null };
+        return { ok: true };
+      },
+      refresh: async () => ({ ok: true }),
+      launch: async (packageName, orientation) => ({ ok: true, packageName, orientation: orientation ?? null }),
+      pinShortcut: async (packageName) => ({ ok: true, packageName }),
+      downloadWebClip: async (packageName) => ({ ok: true, packageName }),
+      pickApk: async () => ({ ok: true, path: null }),
+      inspectApk: async (apkPath) => {
+        validateFsPathClient(apkPath);
+        return { ok: true, path: apkPath, packageName: "com.example.app" };
+      },
+      installApk: async (apkPath) => {
+        if (apkPath) validateFsPathClient(apkPath);
+        return { ok: true, path: apkPath ?? null };
+      },
+    },
+    portMapping: {
+      getState: async <T = Record<string, unknown>>() => ({ ...portMappingState }) as T,
+      selectDevice: async (deviceId) => {
+        portMappingState = { ...portMappingState, selectedDeviceId: deviceId };
+        return { ok: true };
+      },
+      connectTunnelOnly: async (deviceId) => ({ ok: true, deviceId }),
+      upsertRule: async (rule) => {
+        const rules = Array.isArray(portMappingState.rules) ? [...portMappingState.rules] : [];
+        rules.push(rule);
+        portMappingState = { ...portMappingState, rules };
+        return { ok: true, rule };
+      },
+      deleteRule: async (ruleId) => ({ ok: true, ruleId }),
+      toggleRule: async (ruleId, enabled) => ({ ok: true, ruleId, enabled }),
+      probeTarget: async () => ({ reachable: true, latencyMs: 4 }),
+      pickFreePort: async () => ({ port: 18080 }),
+      closeEphemeral: async (tunnelId) => ({ ok: true, tunnelId }),
+      openLocalHttp: async () => ({ ok: true }),
+      triggerRemoteUpgrade: async (hostId) => ({ ok: true, hostId }),
+    },
+    virtualDisplay: {
+      getState: async <T = Record<string, unknown>>() => ({ ...virtualDisplayState }) as T,
+      launch: async (req) => {
+        virtualDisplayState = { active: true, error: null, ...req };
+        return { ok: true };
+      },
+      openRemoteToAuth: async (hostId) => ({ ok: true, hostId }),
+      dismissError: async () => {
+        virtualDisplayState = { ...virtualDisplayState, error: null };
+        return { ok: true };
+      },
+    },
+    powerControl: {
+      getState: async <T = Record<string, unknown>>() => ({ ...powerControlState }) as T,
+      wakeDevice: async (deviceId) => ({ ok: true, deviceId }),
+      setHostWol: async (req) => {
+        powerControlState = { ...powerControlState, hostWolEnabled: req.enabled };
+        return { ok: true };
+      },
+      inspectHostWol: async () => ({ supported: true, enabled: Boolean(powerControlState.hostWolEnabled) }),
+      applyHostWolSetup: async () => ({ ok: true }),
+    },
+    keymap: {
+      getState: async <T = Record<string, unknown>>() => ({ ...keymapState }) as T,
+      activatePreset: async (presetId) => {
+        keymapState = { ...keymapState, activePresetId: presetId };
+        return { ok: true, presetId };
+      },
+      disableActive: async () => {
+        keymapState = { ...keymapState, activePresetId: null };
+        return { ok: true };
+      },
+      importShareCode: async (code) => ({ ok: true, imported: Boolean(code) }),
+      exportShareCode: async () => ({ code: "kuku-keymap://v1/mock" }),
+    },
+    hostControl: {
+      getState: async <T = Record<string, unknown>>() => ({ ...hostControlState }) as T,
+      setPolicy: async (patch) => {
+        hostControlState = {
+          ...hostControlState,
+          policy: { ...(hostControlState.policy as Record<string, unknown>), ...patch },
+        };
+        return { ok: true };
+      },
+      openSurface: async (target) => ({ ok: true, target }),
+      copyText: async (text) => {
+        copiedTexts.push(text);
+        return { ok: true };
+      },
+    },
+    ext: extBridge,
     stream: {
       open: async (tag, sOpts) => {
         const streamId = `${pluginId}__plg_${tag}_${streamSeq++}`;
@@ -976,6 +1701,13 @@ export function createMockPluginHost(
       write: async (streamId, dataBase64) => {
         streamsLog.push({ op: "write", streamId, detail: String(dataBase64.length) });
         return { ok: true, bytes: dataBase64.length };
+      },
+      writeBytes: async (streamId, bytes, sOpts) => {
+        const wantComp = sOpts?.compression ?? "none";
+        const data = wantComp !== "none" ? (await compressBytes(bytes, wantComp)).bytes : bytes;
+        const dataBase64 = bytesToBase64(data);
+        streamsLog.push({ op: "writeBytes", streamId, detail: `${dataBase64.length}:${wantComp}` });
+        return { ok: true, bytes: data.byteLength };
       },
       close: async (streamId) => {
         streamsLog.push({ op: "close", streamId });
@@ -992,33 +1724,18 @@ export function createMockPluginHost(
         return { status: 200, headers: { "content-type": "application/json" }, bodyText: "{}" };
       },
     },
-    sendExt: async (schema: string, payload: Record<string, unknown>) => {
-      const requiredPrefix = `ext.plugin.${pluginId}.`;
-      if (!schema.startsWith(requiredPrefix)) {
-        throw new Error(`schema must start with '${requiredPrefix}'`);
-      }
-      sentExtensions.push({ schema, payload: { ...payload } });
-    },
-    sendBinaryExt: async (
-      schema: string,
-      dataBase64: string,
-      compression: PluginCompressionKind = "none"
-    ) => {
-      const requiredPrefix = `ext.plugin.${pluginId}.`;
-      if (!schema.startsWith(requiredPrefix)) {
-        throw new Error(`schema must start with '${requiredPrefix}'`);
-      }
-      sentBinaryExtensions.push({ schema, dataBase64, compression });
-    },
+    sendExt: extBridge.send,
+    sendBinaryExt: extBridge.sendBinary,
     on: (event, handler) => {
       let set = listeners.get(event);
       if (!set) {
         set = new Set();
         listeners.set(event, set);
       }
-      set.add(handler);
+      const wrapped = handler as (payload: unknown) => void;
+      set.add(wrapped);
       return () => {
-        set?.delete(handler);
+        set?.delete(wrapped);
       };
     },
   };
