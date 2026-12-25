@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "id": "dev.kuku.showcase",
+  "version": "1.0.0",
+  "publisher": "kuku-sdk-example",
+  "trust_tier": "verified",
+  "runtime_tier": 2,
+  "topology": "controller_only",
+  "min_app_semver": "0.1.9",
+  "host_plugin_api": 1,
+  "supported_platforms": ["windows", "macos", "linux", "web"],
+  "display_name": {
+    "zh-CN": "ABI v1.2 全能力示例",
+    "en": "ABI v1.2 Full Showcase"
+  },
+  "description": {
+    "zh-CN": "演示主题换肤、自定义光标、鼠标长按与三指手势、通知、悬浮窗、P2P/QoS 策略与压缩二进制流。",
+    "en": "Demonstrates theme packs, custom cursors, long-press & 3-finger gestures, notifications, floating windows, P2P/QoS policies, and binary streams."
+  },
+  "i18n": {
+    "default_locale": "en",
+    "locales_dir": "locales",
+    "supported_locales": ["en", "zh-CN"]
+  },
+  "guide": {
+    "summary": {
+      "en": "Interactive reference plugin demonstrating ABI v1.3 UI slots, theme packs, cursors, gestures, floating docks, QoS, and binary streams.",
+      "zh-CN": "交互式参考插件，演示 ABI v1.3 槽位注入、主题换肤、自定义光标、手势绑定、悬浮窗、QoS 与压缩二进制流。"
+    },
+    "sections": [
+      {
+        "id": "quick-start",
+        "title": { "en": "Quick Start", "zh-CN": "快速开始" },
+        "body": {
+          "en": "1. Enable the showcase plugin in Plugin Center.\n2. Open the toolbar or floating dock button to inspect live ABI calls.",
+          "zh-CN": "1. 在插件中心启用示例插件。\n2. 点击工具栏或悬浮窗按钮体验实时 ABI 调用。"
+        }
+      },
+      {
+        "id": "i18n",
+        "title": { "en": "Localization", "zh-CN": "国际化扩展" },
+        "body": {
+          "en": "Includes drop-in locales/en.json and locales/zh-CN.json bundles. Additional canonical locales can be added without modifying code.",
+          "zh-CN": "内置 locales/en.json 与 locales/zh-CN.json 语言包，后续收录官方发版时可直接补充其余语言文件。"
+        }
+      }
+    ]
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-24",
+      "changes": [
+        {
+          "type": "feat",
+          "text": {
+            "en": "Added full ABI v1.3 showcase with standard guide, changelog, and locales bundles.",
+            "zh-CN": "新增完整 ABI v1.3 示例及标准使用说明、更新记录与语言包。"
+          }
+        }
+      ]
+    }
+  ],
+  "category": "ops",
+  "license": "Apache-2.0",
+  "activation_events": ["onSlot:floating.panel", "onSlot:stage.overlay", "onSlot:theme.pack"],
+  "permissions": [
+    "storage.local",
+    "ui.settings",
+    "ui.toolbar",
+    "ui.workspace",
+    "ui.notifications",
+    "device.list:read",
+    "session.lifecycle:read",
+    "session.frame:snapshot",
+    "gesture.bind",
+    "stage.cursor",
+    "theme.write",
+    "network.policy:read",
+    "network.policy:write",
+    "media.qos:write",
+    "krp.ext:send",
+    "krp.stream:binary"
+  ],
+  "slots": [
+    {
+      "id": "stage.toolbar",
+      "mode": "entry",
+      "entry": "ui/index.html",
+      "ui": {
+        "label": { "zh-CN": "ABI 示例面板", "en": "ABI Showcase" },
+        "short_label": { "zh-CN": "示例", "en": "Demo" },
+        "tooltip": { "zh-CN": "打开 ABI v1.3 全能力悬浮窗", "en": "Open ABI v1.3 showcase floating dock" },
+        "icon": "sparkles",
+        "action": "open_floating",
+        "order": 40,
+        "when": { "session": "connected", "platforms": ["desktop", "web"] },
+        "floating": { "width": 360, "height": 440 }
+      }
+    },
+    {
+      "id": "device.action",
+      "mode": "entry",
+      "entry": "ui/index.html",
+      "ui": {
+        "label": { "zh-CN": "ABI 示例工具", "en": "ABI Tool" },
+        "short_label": { "zh-CN": "示例", "en": "Demo" },
+        "tooltip": { "zh-CN": "以统一弹窗打开 ABI v1.3 示例", "en": "Open ABI v1.3 showcase modal" },
+        "icon": "sparkles",
+        "action": "open_modal",
+        "order": 90
+      }
+    },
+    {
+      "id": "floating.panel",
+      "mode": "entry",
+      "entry": "ui/index.html",
+      "ui": {
+        "label": { "zh-CN": "ABI 悬浮窗", "en": "ABI Float" },
+        "icon": "bot",
+        "action": "open_floating",
+        "floating": { "width": 360, "height": 440 }
+      }
+    },
+    {
+      "id": "settings.section",
+      "mode": "entry",
+      "entry": "ui/index.html",
+      "ui": {
+        "label": { "zh-CN": "ABI v1.3 示例设置", "en": "ABI v1.3 Showcase" },
+        "icon": "sliders",
+        "action": "open_workspace"
+      }
+    },
+    { "id": "stage.overlay", "mode": "entry" },
+    { "id": "theme.pack", "mode": "schema_auto" }
+  ],
+  "search_keywords": ["theme", "cursor", "gesture", "floating", "ai", "qos", "p2p"],
+  "settings_schema": []
+}

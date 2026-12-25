@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "locale": "zh-CN",
+  "display_name": "ABI v1.2 全能力示例",
+  "description": "演示主题换肤、自定义光标、鼠标长按与三指手势、通知、悬浮窗、P2P/QoS 策略与压缩二进制流。",
+  "guide": {
+    "summary": "交互式参考插件，演示 ABI v1.3 槽位注入、主题换肤、自定义光标、手势绑定、悬浮窗、QoS 与压缩二进制流。",
+    "sections": [
+      {
+        "id": "quick-start",
+        "title": "快速开始",
+        "body": "1. 在插件中心启用示例插件。\n2. 点击工具栏或悬浮窗按钮体验实时 ABI 调用。"
+      },
+      {
+        "id": "i18n",
+        "title": "国际化扩展",
+        "body": "内置 locales/en.json 与 locales/zh-CN.json 语言包，后续收录官方发版时可直接补充其余语言文件。"
+      }
+    ]
+  },
+  "changelog": {
+    "1.0.0": [
+      {
+        "type": "feat",
+        "text": "新增完整 ABI v1.3 示例及标准使用说明、更新记录与语言包。"
+      }
+    ]
+  },
+  "messages": {}
+}

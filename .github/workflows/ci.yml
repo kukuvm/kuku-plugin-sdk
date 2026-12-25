@@ -1,0 +1,31 @@
+name: Plugin SDK CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Run TypeScript SDK unit tests
+        run: node --experimental-strip-types --test ts-sdk/src/*.test.ts
+      - name: Verify CLI lint and i18n-check on reference showcase plugin
+        run: |
+          node cli/kuku-plugin.mjs lint examples/abi-v1-2-showcase
+          node cli/kuku-plugin.mjs i18n-check examples/abi-v1-2-showcase
+      - name: Run Rust SDK Clippy (-D warnings) and unit tests
+        run: |
+          cargo clippy --manifest-path rust-sdk/Cargo.toml --all-targets -- -D warnings
+          cargo test --manifest-path rust-sdk/Cargo.toml --locked

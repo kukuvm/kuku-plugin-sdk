@@ -1,0 +1,393 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kukuvm.com/schemas/kuku-plugin-manifest-v1.json",
+  "title": "KuKu Remote Plugin Manifest (v1)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "version",
+    "publisher",
+    "trust_tier",
+    "runtime_tier",
+    "topology",
+    "min_app_semver",
+    "host_plugin_api",
+    "supported_platforms",
+    "display_name",
+    "description",
+    "category",
+    "license",
+    "activation_events",
+    "permissions",
+    "slots",
+    "search_keywords",
+    "settings_schema",
+    "guide",
+    "changelog"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^(kuku|dev\\.[a-z0-9-]+)\\.[a-z0-9-]+$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "publisher": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "trust_tier": { "enum": ["official", "verified", "local_dev"] },
+    "runtime_tier": { "enum": [1, 2, 3] },
+    "topology": { "enum": ["controller_only", "host_only", "dual_peer"] },
+    "min_app_semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "host_plugin_api": { "type": "integer", "minimum": 1 },
+    "min_os_version": {
+      "type": "object",
+      "properties": {
+        "windows": { "type": "string" },
+        "macos": { "type": "string" },
+        "linux_glibc": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "supported_platforms": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "windows",
+          "macos",
+          "linux",
+          "android_full",
+          "android_controller",
+          "android_agent",
+          "ios",
+          "web",
+          "lite",
+          "store_bundled"
+        ]
+      }
+    },
+    "display_name": {
+      "type": "object",
+      "required": ["en"],
+      "properties": {
+        "zh-CN": { "type": "string", "minLength": 1 },
+        "en": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": { "type": "string" }
+    },
+    "description": {
+      "type": "object",
+      "required": ["en"],
+      "properties": {
+        "zh-CN": { "type": "string", "minLength": 1 },
+        "en": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": { "type": "string" }
+    },
+    "i18n": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "default_locale": { "type": "string", "minLength": 2, "maxLength": 16 },
+        "locales_dir": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9._-]+(/[a-zA-Z0-9._-]+)*$"
+        },
+        "supported_locales": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 2, "maxLength": 16 }
+        }
+      }
+    },
+    "guide": {
+      "type": "object",
+      "required": ["summary", "sections"],
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "object",
+          "required": ["en"],
+          "properties": {
+            "en": { "type": "string", "minLength": 1, "maxLength": 400 },
+            "zh-CN": { "type": "string", "minLength": 1, "maxLength": 400 }
+          },
+          "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 400 }
+        },
+        "sections": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "body"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,47}$"
+              },
+              "title": {
+                "type": "object",
+                "required": ["en"],
+                "properties": {
+                  "en": { "type": "string", "minLength": 1, "maxLength": 80 },
+                  "zh-CN": { "type": "string", "minLength": 1, "maxLength": 80 }
+                },
+                "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 80 }
+              },
+              "body": {
+                "type": "object",
+                "required": ["en"],
+                "properties": {
+                  "en": { "type": "string", "minLength": 1, "maxLength": 2000 },
+                  "zh-CN": { "type": "string", "minLength": 1, "maxLength": 2000 }
+                },
+                "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 2000 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "changelog": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": ["version", "date", "changes"],
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "changes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": ["type", "text"],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "enum": ["feat", "fix", "perf", "security", "docs", "breaking", "chore"]
+                },
+                "text": {
+                  "type": "object",
+                  "required": ["en"],
+                  "properties": {
+                    "en": { "type": "string", "minLength": 1, "maxLength": 300 },
+                    "zh-CN": { "type": "string", "minLength": 1, "maxLength": 300 }
+                  },
+                  "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 300 }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "category": { "enum": ["ops", "display", "input", "security"] },
+    "license": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "repository_url": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^https://"
+    },
+    "support_url": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^https://"
+    },
+    "activation_events": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(storage\\.local|ui\\.(settings|toolbar|workspace|notifications|ime|hud\\.layout)|device\\.list:read|session\\.(lifecycle:read|frame:snapshot|input:inject)|gesture\\.bind|stage\\.(cursor|viewport)|input\\.(policy:(read|write)|speech)|theme\\.write|network\\.policy:(read|write)|media\\.qos:write|krp\\.(ext:send|stream:binary)|clipboard:readwrite|net\\.https:[a-zA-Z0-9.-]+|fs\\.scoped:[a-zA-Z0-9._/-]+)$"
+      }
+    },
+    "slots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "enum": [
+              "settings.section",
+              "stage.toolbar",
+              "stage.overlay",
+              "stage.sidebar",
+              "device.action",
+              "nav.workspace",
+              "floating.panel",
+              "theme.pack"
+            ]
+          },
+          "mode": { "enum": ["schema_auto", "custom_panel", "entry"] },
+          "entry": { "type": "string" },
+          "ui": {
+            "type": "object",
+            "required": ["label"],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "object",
+                "required": ["en"],
+                "properties": {
+                  "zh-CN": { "type": "string", "minLength": 1, "maxLength": 24 },
+                  "en": { "type": "string", "minLength": 1, "maxLength": 24 }
+                },
+                "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 24 }
+              },
+              "short_label": {
+                "type": "object",
+                "properties": {
+                  "zh-CN": { "type": "string", "minLength": 1, "maxLength": 10 },
+                  "en": { "type": "string", "minLength": 1, "maxLength": 10 }
+                },
+                "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 10 }
+              },
+              "tooltip": {
+                "type": "object",
+                "properties": {
+                  "zh-CN": { "type": "string", "minLength": 1, "maxLength": 80 },
+                  "en": { "type": "string", "minLength": 1, "maxLength": 80 }
+                },
+                "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 80 }
+              },
+              "icon": {
+                "enum": [
+                  "puzzle", "sparkles", "bot", "folder-sync", "folder", "terminal",
+                  "network", "globe", "palette", "keyboard", "gamepad", "monitor",
+                  "mic", "power", "shield", "bell", "activity", "sliders",
+                  "wrench", "eye", "camera", "scissors", "clipboard", "clock",
+                  "compass", "cpu", "database", "download", "upload", "file-text",
+                  "flame", "heart", "layers", "lock", "search", "star", "zap"
+                ]
+              },
+              "action": {
+                "enum": [
+                  "open_floating",
+                  "open_drawer",
+                  "open_modal",
+                  "open_workspace",
+                  "toggle",
+                  "command"
+                ]
+              },
+              "order": { "type": "integer", "minimum": 0, "maximum": 1000 },
+              "pin_priority": { "enum": ["auto", "primary", "overflow"] },
+              "when": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "session": { "enum": ["any", "connected", "disconnected"] },
+                  "platforms": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": { "enum": ["desktop", "mobile", "web"] }
+                  },
+                  "host_os": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "enum": ["windows", "macos", "linux", "android", "ios", "harmony"]
+                    }
+                  }
+                }
+              },
+              "floating": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "width": { "type": "integer", "minimum": 240, "maximum": 720 },
+                  "height": { "type": "integer", "minimum": 220, "maximum": 760 }
+                }
+              },
+              "drawer": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "width": { "type": "integer", "minimum": 280, "maximum": 520 }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "search_keywords": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "settings_schema": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "type", "scope", "default", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "type": { "enum": ["boolean", "select", "number", "string", "hotkey", "secret"] },
+          "scope": { "enum": ["controller", "host", "shared"] },
+          "default": { "type": ["boolean", "number", "string"] },
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "step": { "type": "number" },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["value", "label"],
+              "additionalProperties": false,
+              "properties": {
+                "value": { "type": "string" },
+                "label": {
+                  "type": "object",
+                  "required": ["en"],
+                  "additionalProperties": { "type": "string" }
+                }
+              }
+            }
+          },
+          "label": {
+            "type": "object",
+            "required": ["en"],
+            "additionalProperties": { "type": "string" }
+          },
+          "description": {
+            "type": "object",
+            "required": ["en"],
+            "additionalProperties": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

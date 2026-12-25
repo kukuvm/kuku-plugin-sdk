@@ -1,0 +1,21 @@
+{
+  "name": "@kuku-remote/plugin-sdk",
+  "version": "0.1.0",
+  "description": "Standalone Apache-2.0 SDK, ABI schema, and TypeScript contracts for KuKu Remote plugins.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "kuku-plugin": "./cli/kuku-plugin.mjs"
+  },
+  "exports": {
+    ".": "./ts-sdk/src/index.ts",
+    "./manifest-schema": "./abi/manifest.schema.json"
+  },
+  "files": [
+    "abi",
+    "ts-sdk",
+    "rust-sdk",
+    "cli",
+    "LICENSE"
+  ]
+}

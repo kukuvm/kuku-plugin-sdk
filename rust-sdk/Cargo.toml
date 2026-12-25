@@ -1,0 +1,10 @@
+[package]
+name = "kuku-plugin-sdk"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Standalone zero-dependency Rust SDK for KuKu Remote Tier-3 sidecar JSON-RPC framing, heartbeats, and extension schema validation."
+
+[workspace]
+
+[dependencies]

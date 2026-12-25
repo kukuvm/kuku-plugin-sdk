@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "display_name": "ABI v1.2 Full Showcase",
+  "description": "Demonstrates theme packs, custom cursors, long-press & 3-finger gestures, notifications, floating windows, P2P/QoS policies, and binary streams.",
+  "guide": {
+    "summary": "Interactive reference plugin demonstrating ABI v1.3 UI slots, theme packs, cursors, gestures, floating docks, QoS, and binary streams.",
+    "sections": [
+      {
+        "id": "quick-start",
+        "title": "Quick Start",
+        "body": "1. Enable the showcase plugin in Plugin Center.\n2. Open the toolbar or floating dock button to inspect live ABI calls."
+      },
+      {
+        "id": "i18n",
+        "title": "Localization",
+        "body": "Includes drop-in locales/en.json and locales/zh-CN.json bundles. Additional canonical locales can be added without modifying code."
+      }
+    ]
+  },
+  "changelog": {
+    "1.0.0": [
+      {
+        "type": "feat",
+        "text": "Added full ABI v1.3 showcase with standard guide, changelog, and locales bundles."
+      }
+    ]
+  },
+  "messages": {}
+}
