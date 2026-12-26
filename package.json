@@ -21,7 +21,7 @@
   "scripts": {
     "typecheck": "node --input-type=module -e \"import cp from 'node:child_process'; const bins=['./node_modules/.bin/tsc','../kuku-remote/node_modules/.bin/tsc','tsc']; const b=bins.find(x=>{try{cp.execFileSync(x,['--version'],{stdio:'ignore'});return true;}catch{return false;}}); if(!b){console.error('tsc not found; install typescript or run inside monorepo with kuku-remote/node_modules');process.exit(1);} cp.execFileSync(b,['--noEmit','-p','tsconfig.json'],{stdio:'inherit'});\"",
     "build": "node scripts/build-sdk.mjs",
-    "test": "node --experimental-strip-types --test ts-sdk/src/*.test.ts cli/*.test.mjs"
+    "test": "node --experimental-strip-types --test ts-sdk/src/*.test.ts cli/*.test.mjs examples/*/tests/*.test.mjs"
   },
   "files": [
     "abi",

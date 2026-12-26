@@ -1,6 +1,6 @@
 # `kuku-plugin-sdk` (`Apache-2.0`) — ABI v1.6.0
 
-Standalone, zero-runtime-dependency SDK, JSON Schema, Rust crate (`std` + `no_std`/`alloc` WASM), Node 22+ CLI, 5 reference examples, and full developer documentation suite for building **KuKu Remote** plugins.
+Standalone, zero-runtime-dependency SDK, JSON Schema, Rust crate (`std` + `no_std`/`alloc` WASM), Node 22+ CLI, 8 reference examples, and full developer documentation suite for building **KuKu Remote** plugins.
 
 ## Contents
 
@@ -19,12 +19,15 @@ Standalone, zero-runtime-dependency SDK, JSON Schema, Rust crate (`std` + `no_st
   - `pub mod sidecar` (`SidecarFrame`, `HeartbeatWatchdog`, `SidecarRunner`, `serve_stdio`) for Tier 3 native sidecars.
 - [`cli/kuku-plugin.mjs`](./cli/kuku-plugin.mjs) — Zero-dependency Node ESM CLI (`init`, `keygen`, `dev`, `lint`, `verify`, `pack --sign-key`, `i18n-extract`, `i18n-check`, `publish`).
 - [`scripts/build-sdk.mjs`](./scripts/build-sdk.mjs) — Emits `dist/index.js`, `dist/index.d.ts`, `dist/kuku-plugin-sdk.browser.mjs`, and `dist/kuku-plugin-sdk.umd.js`.
-- [`examples/`](./examples/) — 5 lint-clean reference plugins:
+- [`examples/`](./examples/) — 8 lint-clean reference plugins:
   - [`abi-v1-2-showcase/`](./examples/abi-v1-2-showcase/) — Themes, cursors, gestures, notifications, snapshots, floating docks, QoS, binary streams.
   - [`tier1-declarative-presets/`](./examples/tier1-declarative-presets/) — Zero-code Tier 1 (`settings_schema` + `theme.pack` + `data/presets.json` + `store_bundled`).
   - [`tier2a-abi-v1-6-workspace/`](./examples/tier2a-abi-v1-6-workspace/) — Tier 2A workspace (`kuku-ui.css`, zero-`innerHTML`, `devices.listInventory`, `storage.*`, `MockPluginHost` test).
   - [`tier2b-wasm-digest/`](./examples/tier2b-wasm-digest/) — Tier 2B Rust `no_std + alloc` `kuku_wasm_export!` guest + UI + unit test.
   - [`tier3-sidecar-agent/`](./examples/tier3-sidecar-agent/) — Tier 3 official Rust `serve_stdio` sidecar + `cargo test`.
+  - [`keymap-preset-studio/`](./examples/keymap-preset-studio/) — `dev.example.keymap-studio` keymap preset switching, opacity control, and offline `kuku-keymap://v1/` share codes (10 locales).
+  - [`media-qos-tuner/`](./examples/media-qos-tuner/) — `dev.example.media-qos-tuner` codec/FPS/bitrate frontier and network policy tuner (`media.getQos` / `media.setQos` / `network.setPolicy`, 10 locales).
+  - [`power-wol-console/`](./examples/power-wol-console/) — `dev.example.power-wol-console` device inventory, AEAD `secret` schema fields, and LAN Wake-on-LAN validation (10 locales).
 
 ## Developer Documentation Suite (`docs/`)
 
